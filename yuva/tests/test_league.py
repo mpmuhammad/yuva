@@ -271,6 +271,7 @@ class TestLeague(IntegrationTestCase):
 
 	def test_groups_to_final(self):
 		out = self.full_season()
+		self.assertEqual(public.season()["registration"], "closed")
 		group = [m for m in out["matches"] if m.stage == "Group"]
 		self.assertEqual(len(group), 9)
 		self.assertEqual(len(out["matches"]), 12)

@@ -43,6 +43,8 @@ class YuvaSeason(Document):
 		public_cache.clear()
 
 	def registration_state(self):
+		if self.draw_confirmed:
+			return "closed"
 		today = getdate()
 		if self.registration_opens and today < getdate(self.registration_opens):
 			return "soon"

@@ -112,6 +112,7 @@ def match(name: str):
 				for side in ("a", "b")
 			}
 		m.half_minutes = doc.half_minutes
+		m.break_minutes = doc.break_minutes
 		return m
 
 	out = public_cache.get(f"match:{name}", make)

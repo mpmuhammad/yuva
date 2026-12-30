@@ -1,0 +1,74 @@
+@import '@fontsource-variable/anek-latin/standard.css';
+@import '@fontsource-variable/anek-malayalam/standard.css';
+@import 'frappe-ui/style.css';
+
+:root {
+	--main: #0b7a3b;
+	--second: #a4c63d;
+	color-scheme: light;
+}
+body {
+	margin: 0;
+	background: #fff;
+	color: #14251b;
+	font: 500 16px/1.4 'Anek Latin Variable', 'Anek Malayalam Variable', sans-serif;
+}
+#app button,
+#app input,
+#app select,
+#app textarea,
+#app label {
+	font-family: inherit;
+}
+h1,
+h2,
+.wide {
+	font-weight: 800;
+	font-stretch: 78%;
+	line-height: 1.08;
+}
+h1 {
+	font-size: 38px;
+}
+h2 {
+	font-size: 25px;
+}
+h3 {
+	font-size: 19px;
+	font-weight: 700;
+}
+:focus-visible {
+	outline: 3px solid #14251b !important;
+	outline-offset: 2px;
+}
+
+@layer components {
+	.field-input {
+		@apply h-12 w-full rounded-lg border border-edge bg-white px-3 text-[16px] font-medium text-coal placeholder:text-muted disabled:bg-soft;
+	}
+	.field-input:focus {
+		@apply border-main shadow-none ring-0;
+	}
+	.link {
+		@apply font-semibold text-main underline;
+	}
+	.note {
+		@apply text-[14px] text-muted;
+	}
+	.data {
+		@apply w-full border-separate border-spacing-0 text-left;
+	}
+	.data th,
+	.data td {
+		@apply border-b border-line px-2 py-3;
+	}
+	.data thead th {
+		@apply py-2 text-[14px] font-semibold text-muted;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	* {
+		transition: none !important;
+		animation: none !important;
+	}
+}

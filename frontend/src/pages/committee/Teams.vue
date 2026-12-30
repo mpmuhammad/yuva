@@ -1,0 +1,43 @@
+<template>
+	<p v-if="error" class="text-bad">{{ error }}</p>
+	<template v-if="data">
+		<h1 class="mb-4">{{ waiting ? `${waiting} ${waiting === 1 ? 'team' : 'teams'} to check` : 'No teams waiting' }}</h1>
+		<p v-if="data.draw_confirmed" class="mb-4 rounded-lg bg-soft p-4">The draw is confirmed, so teams cannot be sent back now.</p>
+		<p v-if="!data.teams.length" class="text-muted">Teams come here after a branch is approved.</p>
+		<details v-for="t in sorted" :key="t.name" class="border-b border-line" :open="t.status === 'Submitted'">
+			<summary class="flex min-h-[60px] cursor-pointer flex-wrap items-center gap-x-4 py-2"><span class="text-[20px] font-bold">{{ t.team_name }}</span><span class="text-muted">{{ t.branch }}, {{ t.players.length }} of {{ data.players_per_team }} players</span><span class="ml-auto font-bold" :class="t.status === 'Correction' ? 'text-bad' : 'text-main'">{{ { Draft: 'Not submitted', Submitted: 'To check', Correction: 'Correction', Confirmed: 'Confirmed' }[t.status] }}</span></summary>
+			<div class="pb-6">
+				<div class="relative overflow-x-auto"><table class="data min-w-[820px]"><thead><tr><th>No.</th><th>Player</th><th>Date of birth</th><th>Mobile</th><th>ID</th><th>Files</th></tr></thead><tbody><tr v-for="p in t.players" :key="p.name"><td class="font-extrabold text-main">{{ p.jersey_no }}</td><th scope="row" class="font-bold">{{ p.full_name }}</th><td>{{ day(p.date_of_birth) }}</td><td>{{ p.mobile }}</td><td>{{ p.id_type }}<br />{{ p.id_type === 'Aadhaar' ? `ending ${p.id_number}` : p.id_number }}</td><td><a v-if="p.photo" :href="p.photo" target="_blank" rel="noopener" class="link">Photo</a> <a v-if="p.id_proof" :href="p.id_proof" target="_blank" rel="noopener" class="link ml-3">ID proof</a></td></tr></tbody></table></div>
+				<div v-if="['Submitted', 'Confirmed'].includes(t.status) && !data.draw_confirmed" class="mt-4 flex max-w-[640px] flex-col gap-3">
+					<Field v-model="notes[t.name]" type="textarea" label="Note to the branch, if something is wrong" />
+					<div class="flex flex-wrap gap-3"><AppButton v-if="t.status === 'Submitted'" :loading="busy" @click="review(t, 'Confirmed')">Confirm team</AppButton><AppButton look="bad" :disabled="!notes[t.name]?.trim()" :loading="busy" @click="review(t, 'Correction')">Send back for correction</AppButton></div>
+				</div>
+			</div>
+		</details>
+	</template>
+</template>
+
+<script setup>
+import { computed, onMounted, reactive, ref } from 'vue'
+import { day, get, message, run } from '@/api'
+import AppButton from '@/components/AppButton.vue'
+import Field from '@/components/Field.vue'
+
+const data = ref(null)
+const error = ref('')
+const busy = ref(false)
+const notes = reactive({})
+const ORDER = ['Submitted', 'Correction', 'Draft', 'Confirmed']
+const waiting = computed(() => data.value.teams.filter((t) => t.status === 'Submitted').length)
+const sorted = computed(() => [...data.value.teams].sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status)))
+onMounted(() => get('committee.teams').then((d) => (data.value = d)).catch((e) => (error.value = message(e))))
+async function review(t, status) {
+	busy.value = true
+	const out = await run('committee.review_team', { name: t.name, status, note: notes[t.name] || null }, status === 'Confirmed' ? `${t.team_name} confirmed` : 'Sent back')
+	if (out) {
+		data.value = out
+		notes[t.name] = ''
+	}
+	busy.value = false
+}
+</script>
