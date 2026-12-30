@@ -13,6 +13,7 @@
   "status",
   "team_count",
   "team_code",
+  "link_token",
   "c1",
   "s_officers",
   "president_name",
@@ -75,6 +76,16 @@
    "label": "Team code",
    "no_copy": 1,
    "read_only": 1
+  },
+  {
+   "description": "The president and secretary open their registration with this until it is approved",
+   "fieldname": "link_token",
+   "fieldtype": "Data",
+   "label": "Link key",
+   "length": 40,
+   "no_copy": 1,
+   "read_only": 1,
+   "search_index": 1
   },
   {
    "fieldname": "c1",
@@ -186,7 +197,7 @@
  "index_web_pages_for_search": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-30 23:30:00.000000",
+ "modified": "2026-12-30 23:55:00.000000",
  "modified_by": "Administrator",
  "module": "Yuva",
  "name": "Yuva Unit Registration",

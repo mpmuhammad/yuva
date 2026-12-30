@@ -6,6 +6,7 @@ import re
 import frappe
 from frappe import _
 from frappe.model.document import Document
+from frappe.utils import get_url
 
 from yuva.league import checks, mail
 
@@ -14,9 +15,25 @@ class YuvaUnitRegistration(Document):
 	def validate(self):
 		checks.contact(self, "president", _("president"))
 		checks.contact(self, "secretary", _("secretary"))
+		self.link_token = self.link_token or frappe.generate_hash(length=40)
+		self.check_login_email()
 		self.check_teams()
 		self.check_transaction()
 		self.set_status()
+
+	def link(self):
+		return get_url(f"/league/register/{self.link_token}")
+
+	def check_login_email(self):
+		"""The secretary's email becomes the login of the unit, so two units cannot share one."""
+		if not self.secretary_email:
+			return
+		unit = {"email": self.secretary_email, "name": ["!=", self.unit]}
+		other = {"secretary_email": self.secretary_email, "season": self.season, "unit": ["!=", self.unit]}
+		if frappe.db.exists("Yuva Unit", unit) or frappe.db.exists("Yuva Unit Registration", other):
+			frappe.throw(
+				_("Another unit already uses the secretary's email {0}.").format(self.secretary_email)
+			)
 
 	def check_teams(self):
 		limit = frappe.get_cached_value("Yuva Season", self.season, "max_teams_per_unit")
@@ -86,14 +103,35 @@ class YuvaUnitRegistration(Document):
 				[_("{0} sent the fee proof and the affidavit.").format(self.unit)],
 			)
 		elif self.status == "Approved":
+			frappe.get_doc("Yuva Unit", self.unit).give_login(self)
 			self.send_approval()
 		elif self.status == "Correction":
-			mail.to_unit(
-				self.unit,
+			mail.to_officers(
+				self,
 				_("One thing to correct"),
 				[_("The committee checked your papers and asks you to correct this:"), self.correction_note],
-				_("Correct it"),
+				[(_("Correct it"), self.link())],
 			)
+
+	def send_receipt(self):
+		"""The first email, with the private link. No login is needed until the unit is approved."""
+		mail.to_officers(
+			self,
+			_("{0}: we received your interest").format(self.unit),
+			[
+				_("We received the interest of {0} in the football league.").format(self.unit),
+				None
+				if self.status == "Checking"
+				else _(
+					"The transaction number, payment screenshot or affidavit is still missing. Add it soon."
+				),
+				_(
+					"Use this link to see the status and to add or change details until the committee approves. No login is needed. Do not share the link."
+				),
+				_("After approval, we email you the links of the teams and the login of the unit."),
+			],
+			[(_("Open your registration"), self.link())],
+		)
 
 	def send_approval(self):
 		"""The unit, president and secretary get every team's link. A manager gets the link of one team."""

@@ -1,24 +1,30 @@
 <template>
 	<PhonePage :title="title" :bar="bar">
-		<template v-if="d" #top><p class="mt-2">{{ d.unit }}{{ d.status ? `, ${d.team_count} ${d.team_count === 1 ? 'team' : 'teams'}` : '' }}</p></template>
+		<template v-if="d" #top><p v-if="!d.unit" class="mt-2">No login is needed.</p><p v-else class="mt-2">{{ d.unit }}{{ d.status ? `, ${d.team_count} ${d.team_count === 1 ? 'team' : 'teams'}` : '' }}</p></template>
 		<template v-if="error">
 			<p class="text-[18px]">{{ error }}</p>
-			<p>You are signed in as {{ app.me.user }}.</p>
-			<AppButton @click="signOut">Sign out</AppButton>
-			<p v-if="app.season?.committee_contact" class="note">Is your unit's email wrong? Contact the committee: {{ app.season.committee_contact }}</p>
+			<template v-if="!fresh && !token"><p>You are signed in as {{ app.me.user }}.</p><AppButton @click="signOut">Sign out</AppButton></template>
+			<p v-if="app.season?.committee_contact" class="note">Contact the committee: {{ app.season.committee_contact }}</p>
 		</template>
 		<template v-if="d">
+			<section v-if="d.login" class="flex flex-1 flex-col gap-4">
+				<p class="text-[18px]">Sign in to see your team links, QR codes and news from the committee.</p>
+				<p class="rounded-lg bg-soft p-4">Sign in with <b class="break-all">{{ d.login }}</b>. The first time, choose "Forgot password?" on the login page to set your password.</p>
+				<AppButton class="mt-auto w-full" @click="login('/unit')">Sign in</AppButton>
+			</section>
 			<p v-if="d.status === 'Correction'" class="rounded-lg border-2 border-bad p-4" role="alert"><b class="block text-bad">The committee asks you to correct this</b>{{ d.correction_note }}</p>
 
-			<template v-if="editing && d.registration !== 'open'"><p class="text-[18px]">{{ d.registration === 'soon' ? `Registration has not opened yet.${d.opens ? ` It opens on ${day(d.opens)}.` : ''}` : `Registration is closed.${d.contact ? ` Contact the committee: ${d.contact}` : ''}` }}</p></template>
+			<template v-if="d.login" />
+			<template v-else-if="editing && d.registration !== 'open'"><p class="text-[18px]">{{ d.registration === 'soon' ? `Registration has not opened yet.${d.opens ? ` It opens on ${day(d.opens)}.` : ''}` : `Registration is closed.${d.contact ? ` Contact the committee: ${d.contact}` : ''}` }}</p></template>
 			<form v-else-if="editing" class="flex flex-1 flex-col gap-5" @submit.prevent="saveInterest">
+				<Field v-if="!d.status" v-model="unit" label="Unit" :options="units" empty="Choose your unit" :help="d.contact ? `Is your unit not here? Contact the committee: ${d.contact}` : 'Is your unit not here? Contact the committee.'" required />
 				<fieldset v-for="[who, label] in OFFICERS" :key="who" class="flex flex-col gap-3 rounded-lg border border-line p-4">
 					<legend class="wide px-1 text-[23px]">{{ label }}</legend>
 					<Field v-model="officers[`${who}_name`]" :label="`${label}'s name`" maxlength="60" placeholder="Full name" required />
 					<Field v-model="officers[`${who}_mobile`]" :label="`${label}'s phone number`" type="tel" inputmode="numeric" placeholder="10 digits" required />
-					<Field v-model="officers[`${who}_email`]" :label="`${label}'s email`" type="email" required />
+					<Field v-model="officers[`${who}_email`]" :label="`${label}'s email`" type="email" :help="who === 'secretary' ? 'After approval, the unit signs in with this email.' : ''" required />
 				</fieldset>
-				<p class="note">After approval, we email the team links to the president and the secretary.</p>
+				<p class="note">We email both of them a link to follow this registration, and the team links after approval.</p>
 				<fieldset v-for="(t, i) in clubs" :key="i" class="flex flex-col gap-3 rounded-lg border border-line p-4">
 					<legend class="wide px-1 text-[23px]">Team {{ i + 1 }}</legend>
 					<Field v-model="t.club_name" label="Club name" maxlength="40" required />
@@ -72,25 +78,27 @@
 					<div class="flex items-baseline justify-between"><h2>Registration fee</h2><b :class="d.fee_status === 'Correction' ? 'text-bad' : 'text-main'">{{ STATE[d.fee_status] }}</b></div>
 					<dl class="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 rounded-lg bg-soft px-4 py-3"><dt>{{ d.team_count }} × {{ rupees(d.fee_per_team) }}</dt><dd class="text-right text-[20px] font-bold">{{ rupees(d.fee_total) }}</dd><template v-if="d.upi_id"><dt>Pay by UPI to</dt><dd class="break-all text-right font-semibold">{{ d.upi_id }}</dd></template></dl>
 					<form v-if="d.fee_status !== 'Accepted'" class="flex items-end gap-2" @submit.prevent="saveNumber"><Field v-model="utr" class="flex-1" label="UPI transaction number" inputmode="numeric" maxlength="12" placeholder="12 digits" required /><AppButton type="submit" look="line" :disabled="!utr || utr === d.upi_transaction_no">{{ utr && utr === d.upi_transaction_no ? 'Saved' : 'Save' }}</AppButton></form>
-					<FileBox label="Payment screenshot" field="payment_proof" :url="d.payment_proof" method="unit.upload_paper" :locked="d.fee_status === 'Accepted'" @done="set" />
+					<FileBox label="Payment screenshot" field="payment_proof" :url="d.payment_proof" method="unit.upload_paper" :params="key" :locked="d.fee_status === 'Accepted'" @done="set" />
 				</section>
 				<section class="flex flex-col gap-3">
 					<div class="flex items-baseline justify-between"><h2>Unit committee affidavit</h2><b :class="d.affidavit_status === 'Correction' ? 'text-bad' : 'text-main'">{{ STATE[d.affidavit_status] }}</b></div>
 					<ol class="list-decimal pl-5"><li>Print the affidavit format.</li><li>Unit president and secretary sign it, with the unit seal.</li><li>Scan it or take a clear photo, then upload.</li></ol>
 					<a v-if="d.affidavit_format" :href="d.affidavit_format" class="link" download>Download affidavit format</a>
-					<FileBox label="Signed affidavit" field="affidavit" :url="d.affidavit" method="unit.upload_paper" :locked="d.affidavit_status === 'Accepted'" @done="set" />
+					<FileBox label="Signed affidavit" field="affidavit" :url="d.affidavit" method="unit.upload_paper" :params="key" :locked="d.affidavit_status === 'Accepted'" @done="set" />
 				</section>
-				<p v-if="d.status === 'Checking'" class="rounded-lg bg-soft p-4">Everything is sent. We will email you when it is checked. Then each team gets its link and QR code.</p>
+				<p v-if="d.status === 'Checking'" class="rounded-lg bg-soft p-4">Everything is sent. We will email the president and the secretary when it is checked. Then the unit gets its login, and each team its link and QR code.</p>
 				<p v-else-if="d.status === 'Interest'" class="note">The committee starts checking when all three are here: the transaction number, the screenshot and the affidavit.</p>
+				<p v-if="token" class="note">We emailed the link of this page to the president and the secretary. Open it again to see the status. Do not share it.</p>
 			</template>
 		</template>
 	</PhonePage>
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { toast } from 'frappe-ui'
-import { app, confirm, day, get, message, post, rupees, run, send, signOut } from '@/api'
+import { app, confirm, day, get, login, message, post, rupees, run, send, signOut } from '@/api'
 import AppButton from '@/components/AppButton.vue'
 import ClubLogo from '@/components/ClubLogo.vue'
 import Field from '@/components/Field.vue'
@@ -98,11 +106,14 @@ import FileBox from '@/components/FileBox.vue'
 import PhonePage from '@/components/PhonePage.vue'
 import TeamLink from '@/components/TeamLink.vue'
 
+const props = defineProps({ fresh: Boolean, token: String })
+const router = useRouter()
 const EMPTY = { club_name: '', manager_name: '', manager_mobile: '', manager_email: '' }
 const OFFICERS = [['president', 'President'], ['secretary', 'Secretary']]
 const HEAD = { Interest: 'Add what is missing', Checking: 'We are checking your papers', Correction: 'One thing to correct', Approved: 'Your unit is approved' }
 const STATE = { Pending: '', Accepted: 'Accepted', Correction: 'Correct this' }
 const d = ref(null)
+const unit = ref('')
 const utr = ref('')
 const error = ref('')
 const problem = ref('')
@@ -113,9 +124,11 @@ const officers = reactive({})
 const manager = ref(null)
 const papers = reactive({ payment_proof: null, affidavit: null })
 const missing = computed(() => [!utr.value && 'transaction number', !papers.payment_proof && 'payment screenshot', !papers.affidavit && 'signed affidavit'].filter(Boolean))
+const key = computed(() => (props.token ? { token: props.token } : {}))
+const units = computed(() => d.value.units.map((u) => ({ value: u.name, label: u.sent ? `${u.name} (already sent)` : u.name, disabled: u.sent })))
 const hasManager = (t) => !!(t.manager_name || t.manager_mobile || t.manager_email)
 const canResize = computed(() => !d.value.status || d.value.can_resize)
-const editing = computed(() => d.value && (!d.value.status || change.value))
+const editing = computed(() => d.value && !d.value.login && (!d.value.status || change.value))
 const title = computed(() => (!d.value ? 'My unit' : editing.value ? (d.value.status ? 'Change details' : 'Show interest') : HEAD[d.value.status]))
 const bar = computed(() => {
 	if (!d.value) return ''
@@ -126,10 +139,23 @@ const stateOf = (t) =>
 	({ Draft: `${t.ready} of ${d.value.players_per_team} members ready`, Correction: 'Correction needed', Submitted: 'Submitted, IDs are being checked', Confirmed: t.group ? `Confirmed, Group ${t.group}` : 'Confirmed' })[t.status]
 function set(value) {
 	d.value = value
-	Object.assign(officers, value.officers)
+	Object.assign(officers, value.officers || {})
 	utr.value ||= value.upi_transaction_no || ''
 }
-onMounted(() => get('unit.mine').then(set).catch((e) => (error.value = message(e))))
+// The open form becomes the private page after sending, without loading the page again.
+watch(
+	() => [props.fresh, props.token],
+	async () => {
+		try {
+			const out = props.fresh ? await get('unit.form') : await get('unit.mine', key.value)
+			if (!props.fresh && !out.status) return router.replace('/register')
+			set(out)
+		} catch (e) {
+			error.value = message(e)
+		}
+	},
+	{ immediate: true },
+)
 function startEdit() {
 	Object.assign(officers, d.value.officers)
 	clubs.value = d.value.interest.map((t) => ({ ...t }))
@@ -139,7 +165,11 @@ async function saveInterest() {
 	busy.value = true
 	problem.value = ''
 	try {
-		set(d.value.status ? await post('unit.show_interest', { teams: clubs.value, officers }) : await send('unit.send_interest', { teams: JSON.stringify(clubs.value), officers: JSON.stringify(officers), upi_transaction_no: utr.value }, papers))
+		if (d.value.status) set(await post('unit.show_interest', { teams: clubs.value, officers, ...key.value }))
+		else {
+			const { token } = await send('unit.send_interest', { unit: unit.value, teams: JSON.stringify(clubs.value), officers: JSON.stringify(officers), upi_transaction_no: utr.value }, papers)
+			await router.replace(`/register/${token}`)
+		}
 		change.value = false
 		window.scrollTo(0, 0)
 	} catch (e) {
@@ -148,7 +178,7 @@ async function saveInterest() {
 	busy.value = false
 }
 async function saveNumber() {
-	const out = await run('unit.save_payment', { upi_transaction_no: utr.value }, 'Number saved')
+	const out = await run('unit.save_payment', { upi_transaction_no: utr.value, ...key.value }, 'Number saved')
 	if (out) set(out)
 }
 const edit = (t) => (manager.value = { team: t.name, manager_name: t.manager_name, manager_mobile: t.manager_mobile, manager_email: t.manager_email })

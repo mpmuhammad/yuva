@@ -11,8 +11,6 @@ from yuva.league import access, checks
 class YuvaUnit(Document):
 	def validate(self):
 		if not self.email:
-			if self.is_new():
-				frappe.throw(_("Enter the unit's email. The unit signs in with it."))
 			self.user = None
 			return
 		self.email = checks.email(self.email)
@@ -20,5 +18,19 @@ class YuvaUnit(Document):
 			self.mobile = checks.mobile(self.mobile)
 		if frappe.db.exists("Yuva Unit", {"email": self.email, "name": ["!=", self.name or ""]}):
 			frappe.throw(_("This email is already used by another unit."))
-		if not self.user or self.has_value_changed("email"):
-			self.user = access.ensure_user(self.email, self.secretary_name or self.unit_name, access.UNIT)
+		if self.user and self.has_value_changed("email"):
+			self.make_user()
+
+	def make_user(self):
+		self.user = access.ensure_user(self.email, self.secretary_name or self.unit_name, access.UNIT)
+
+	def give_login(self, registration):
+		"""A unit needs no login to show interest. It gets one from the secretary's email, on approval."""
+		if registration.secretary_email:
+			self.secretary_name = registration.secretary_name
+			self.mobile = registration.secretary_mobile
+			self.email = registration.secretary_email
+		if not self.email:
+			frappe.throw(_("The secretary's email is missing. Ask the unit to add it first."))
+		self.make_user()
+		self.save(ignore_permissions=True)

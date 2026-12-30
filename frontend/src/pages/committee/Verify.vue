@@ -13,7 +13,7 @@
 			<p v-if="!shown.length" class="py-3 text-muted">{{ rows.length ? 'Nothing here.' : 'No unit has shown interest yet.' }}</p>
 		</section>
 		<section v-if="open" ref="panel" class="flex min-w-0 flex-[1_1_360px] flex-col gap-4 rounded-lg bg-soft p-5">
-			<div><h2>{{ open.unit }}</h2><p class="text-muted">{{ open.team_count }} {{ open.team_count === 1 ? 'team' : 'teams' }}. Signs in with <span class="[overflow-wrap:anywhere]">{{ open.email }}</span></p><ul class="mt-2"><li v-for="[who, label] in [['president', 'President'], ['secretary', 'Secretary']]" :key="who" class="border-t border-line py-1.5">{{ label }} <template v-if="open[`${who}_name`]"><b>{{ open[`${who}_name`] }}</b>, <a class="link" :href="`tel:${open[`${who}_mobile`]}`">{{ open[`${who}_mobile`] }}</a><br /><a class="link [overflow-wrap:anywhere]" :href="`mailto:${open[`${who}_email`]}`">{{ open[`${who}_email`] }}</a></template><span v-else class="text-muted">not given</span></li><li v-for="c in open.clubs" :key="c.club_name" class="border-t border-line py-1.5"><b>{{ c.club_name }}</b><br /><template v-if="c.manager_name">Manager {{ c.manager_name }}, <a class="link" :href="`tel:${c.manager_mobile}`">{{ c.manager_mobile }}</a><br /><span class="[overflow-wrap:anywhere]">{{ c.manager_email }}</span></template><span v-else class="text-muted">No team manager</span></li></ul><p v-if="open.team_code" class="font-semibold">Team code {{ open.team_code }}</p></div>
+			<div><h2>{{ open.unit }}</h2><p class="text-muted">{{ open.team_count }} {{ open.team_count === 1 ? 'team' : 'teams' }}. <template v-if="open.email">Signs in with <span class="[overflow-wrap:anywhere]">{{ open.email }}</span></template><template v-else>The login is made when you approve.</template></p><ul class="mt-2"><li v-for="[who, label] in [['president', 'President'], ['secretary', 'Secretary']]" :key="who" class="border-t border-line py-1.5">{{ label }} <template v-if="open[`${who}_name`]"><b>{{ open[`${who}_name`] }}</b>, <a class="link" :href="`tel:${open[`${who}_mobile`]}`">{{ open[`${who}_mobile`] }}</a><br /><a class="link [overflow-wrap:anywhere]" :href="`mailto:${open[`${who}_email`]}`">{{ open[`${who}_email`] }}</a></template><span v-else class="text-muted">not given</span></li><li v-for="c in open.clubs" :key="c.club_name" class="border-t border-line py-1.5"><b>{{ c.club_name }}</b><br /><template v-if="c.manager_name">Manager {{ c.manager_name }}, <a class="link" :href="`tel:${c.manager_mobile}`">{{ c.manager_mobile }}</a><br /><span class="[overflow-wrap:anywhere]">{{ c.manager_email }}</span></template><span v-else class="text-muted">No team manager</span></li></ul><p v-if="open.team_code" class="font-semibold">Team code {{ open.team_code }}</p></div>
 			<div v-for="c in checks" :key="c.key" class="flex flex-col gap-3 rounded-lg bg-white p-4">
 				<h3>{{ c.title }}</h3><p>{{ c.detail }}</p>
 				<a v-if="c.file" :href="c.file" target="_blank" rel="noopener" class="link">Open {{ c.title.toLowerCase() }} file</a><p v-else class="text-muted">Not sent yet</p>
@@ -21,13 +21,14 @@
 			</div>
 			<Field v-if="correcting" v-model="state.note" type="textarea" label="Note emailed to the unit" placeholder="Say what to correct" />
 			<AppButton :disabled="!canSave" :loading="busy" :look="correcting ? 'bad' : 'main'" @click="save">{{ correcting ? 'Email the correction' : state.fee === 'Accepted' && state.affidavit === 'Accepted' ? 'Approve and email the unit' : 'Save' }}</AppButton>
+			<button v-if="open.status !== 'Approved'" type="button" class="link min-h-[44px] self-start !text-bad" @click="remove">Remove this interest</button>
 		</section>
 	</div>
 </template>
 
 <script setup>
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
-import { get, message, rupees, run } from '@/api'
+import { confirm, get, message, rupees, run } from '@/api'
 import AppButton from '@/components/AppButton.vue'
 import Field from '@/components/Field.vue'
 
@@ -64,6 +65,14 @@ function set(list) {
 	if (again) show(again, false)
 }
 onMounted(() => get('committee.registrations').then((list) => { set(list); const first = list.find((r) => r.status === 'Checking'); if (first) show(first, false) }).catch((e) => (error.value = message(e))))
+async function remove() {
+	const { name, unit } = open.value
+	if (!(await confirm({ title: `Remove the interest of ${unit}?`, message: 'The details, payment proof and affidavit are deleted. The unit can then send the form again.', confirmLabel: 'Remove', theme: 'red' }))) return
+	const out = await run('committee.remove_interest', { name }, 'Removed')
+	if (!out) return
+	open.value = null
+	rows.value = out === true ? [] : out
+}
 async function save() {
 	busy.value = true
 	const out = await run('committee.verify', { name: open.value.name, fee_status: state.fee, affidavit_status: state.affidavit, note: correcting.value ? state.note : null }, 'Saved')

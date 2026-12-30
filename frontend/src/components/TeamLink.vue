@@ -1,6 +1,6 @@
 <template>
 	<div class="flex flex-col gap-3">
-		<img v-if="picture" :src="picture" :alt="`QR code to add the members of ${name}`" class="mx-auto w-full max-w-[250px]" />
+		<img v-if="picture" :src="picture" :alt="`QR code for ${name}: ${use}`" class="mx-auto w-full max-w-[250px]" />
 		<div class="grid grid-cols-2 gap-2.5"><AppButton @click="share">Share link</AppButton><AppButton look="line" @click="download">Save QR</AppButton></div>
 	</div>
 </template>
@@ -11,7 +11,12 @@ import QRCode from 'qrcode'
 import { toast } from 'frappe-ui'
 import AppButton from './AppButton.vue'
 
-const props = defineProps({ link: String, name: String })
+const props = defineProps({
+	link: String,
+	name: String,
+	/** What the link is for. Shown under the saved QR code. */
+	use: { type: String, default: 'add the team members' },
+})
 const picture = ref('')
 watchEffect(async () => {
 	const link = props.link
@@ -20,7 +25,7 @@ watchEffect(async () => {
 })
 async function share() {
 	try {
-		if (navigator.share) return await navigator.share({ title: `${props.name}: add team members`, url: props.link })
+		if (navigator.share) return await navigator.share({ title: `${props.name}: ${props.use}`, url: props.link })
 		await navigator.clipboard.writeText(props.link)
 		toast.success('Link copied')
 	} catch (problem) {
@@ -45,7 +50,7 @@ async function download() {
 	await QRCode.toCanvas(code, props.link, { width: 780, margin: 1, errorCorrectionLevel: 'M' })
 	pen.drawImage(code, 60, 170)
 	pen.font = '600 40px "Anek Latin Variable", sans-serif'
-	pen.fillText('Scan to add the team members', 450, 1030)
+	pen.fillText(`Scan to ${props.use}`, 450, 1030)
 	const link = document.createElement('a')
 	link.href = canvas.toDataURL('image/png')
 	link.download = `${props.name.replace(/[^\p{L}\p{M}\p{N} -]/gu, '')} QR.png`

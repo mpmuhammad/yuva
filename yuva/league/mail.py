@@ -60,16 +60,17 @@ def to_unit(unit, subject, paragraphs, button=None):
 
 
 def to_officers(registration, subject, paragraphs, buttons):
-	"""Write to the unit's own email, the president and the secretary, each address once.
+	"""Write to the president, the secretary and the unit's own email, each address once.
 
-	The unit page opens only with the unit's own email, so the text says which one that is.
+	An approved unit has a login. Only that email opens the unit page, so the text says which one it is.
 	"""
 	unit = frappe.get_cached_doc("Yuva Unit", registration.unit)
 	people = {}
 	if unit.email and unit.user and unit.enabled:
 		people[unit.email] = unit.secretary_name or unit.name
-		buttons = [*buttons, (_("Open your unit page"), login_url("/league/unit"))]
-		paragraphs = [*paragraphs, _("To open the unit page, sign in with {0}.").format(unit.email)]
+		if registration.status == "Approved":
+			buttons = [*buttons, (_("Open your unit page"), login_url("/league/unit"))]
+			paragraphs = [*paragraphs, _("The unit page needs a login."), first_time(unit.email)]
 	for who in ("secretary", "president"):
 		if registration.get(f"{who}_email"):
 			people[registration.get(f"{who}_email")] = registration.get(f"{who}_name")
