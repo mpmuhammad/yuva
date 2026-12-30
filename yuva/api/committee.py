@@ -77,6 +77,7 @@ def teams():
 		fields=[
 			"name",
 			"team_name",
+			"club_logo",
 			"unit",
 			"team_letter",
 			"status",

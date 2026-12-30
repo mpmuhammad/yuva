@@ -6,9 +6,9 @@
 			<router-link v-for="m in live.length ? live : next ? [next] : []" :key="m.name" :to="`/match/${m.name}`" class="pitch relative -mx-5 block overflow-hidden px-5 py-5 text-center">
 				<span class="inline-block rounded-md bg-second px-3 py-1 font-bold text-coal">{{ m.state === 'Not started' ? matchLine(m) : ['Live', m.state, RUNNING.includes(m.state) && `${m.minute} min`].filter(Boolean).join(', ') }}</span>
 				<span class="my-6 grid grid-cols-[minmax(0,1fr)_150px_minmax(0,1fr)] items-center gap-2">
-					<span class="wide break-words text-[21px]">{{ m.name_a }}</span>
+					<span class="wide break-words text-[21px]"><ClubLogo :src="m.logo_a" :size="60" class="mx-auto mb-2" />{{ m.name_a }}</span>
 					<span class="wide rounded-xl bg-coal pb-2 pt-5 text-[78px] leading-none">{{ scoreLine(m) }}</span>
-					<span class="wide break-words text-[21px]">{{ m.name_b }}</span>
+					<span class="wide break-words text-[21px]"><ClubLogo :src="m.logo_b" :size="60" class="mx-auto mb-2" />{{ m.name_b }}</span>
 				</span>
 				<span class="block">
 					<template v-if="m.last_goal">Last goal: {{ m.last_goal.name }}, {{ m.last_goal.minute }} min. </template>
@@ -35,6 +35,7 @@
 import { computed, ref, watch } from 'vue'
 import { app, clock, day, get, isLive, matchLine, RUNNING, scoreLine } from '@/api'
 import { usePoll } from '@/poll'
+import ClubLogo from '@/components/ClubLogo.vue'
 import Field from '@/components/Field.vue'
 import MatchRow from '@/components/MatchRow.vue'
 import PhonePage from '@/components/PhonePage.vue'

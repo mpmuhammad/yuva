@@ -5,6 +5,8 @@
 		<template v-if="t">
 			<p v-if="t.status === 'Correction'" class="rounded-lg border-2 border-bad p-4" role="alert"><b class="block text-bad">The committee asks you to correct this</b>{{ t.note }}</p>
 			<p v-if="open">Tap a number to add a member. You need the ID, a photo of it, and a photo of the member.</p>
+			<div v-if="open || t.club_logo" class="flex items-center gap-3"><ClubLogo :src="t.club_logo" :size="76" class="border border-line" /><FileBox v-if="open" class="min-w-0 flex-1" label="Club logo" field="club_logo" :url="t.club_logo" method="team.upload_logo" :params="{ token }" @done="(x) => (t = x)" /></div>
+			<p v-if="open" class="note -mt-3">The logo is shown on the live pages. You can leave it out.</p>
 			<div class="grid grid-cols-2 gap-3">
 				<component :is="open ? 'router-link' : 'div'" v-for="m in slots" :key="m.no" :to="open ? `/team/${token}/${m.no}` : undefined" class="grid min-h-[84px] grid-cols-[58px_minmax(0,1fr)] items-center gap-2.5">
 					<Jersey :no="m.no" :state="m.state" />
@@ -22,6 +24,8 @@
 import { computed, onMounted, ref } from 'vue'
 import { confirm, day, get, message, run } from '@/api'
 import AppButton from '@/components/AppButton.vue'
+import ClubLogo from '@/components/ClubLogo.vue'
+import FileBox from '@/components/FileBox.vue'
 import Jersey from '@/components/Jersey.vue'
 import PhonePage from '@/components/PhonePage.vue'
 

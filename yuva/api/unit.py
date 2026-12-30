@@ -65,6 +65,7 @@ def team_out(team):
 	return {
 		"name": team.name,
 		"club_name": team.team_name,
+		"club_logo": team.club_logo,
 		"status": team.status,
 		"note": team.correction_note,
 		"group": team.group_name,

@@ -3,14 +3,16 @@ import os
 
 import frappe
 from frappe import _
-from PIL import Image
+from PIL import Image, ImageOps
 from pypdf import PdfReader
 
 MB = 1024 * 1024
 RULES = {
 	"payment_proof": (("jpg", "png", "pdf"), 2 * MB),
 	"affidavit": (("jpg", "pdf"), 5 * MB),
-	"photo": (("jpg", "png"), MB // 2),
+	# Any size is welcome: the page and `shrink` make it small. This only stops misuse of the open link.
+	"photo": (("jpg", "png", "webp"), 50 * MB),
+	"club_logo": (("jpg", "png", "webp"), 50 * MB),
 	"id_proof": (("jpg", "png", "pdf"), 2 * MB),
 	"logo": (("png", "jpg"), MB),
 	"affidavit_format": (("pdf",), 5 * MB),
@@ -23,6 +25,8 @@ def kind_of(content):
 		return "jpg"
 	if content.startswith(b"\x89PNG\r\n\x1a\n"):
 		return "png"
+	if content[:4] == b"RIFF" and content[8:12] == b"WEBP":
+		return "webp"
 	if content.startswith(b"%PDF-"):
 		return "pdf"
 	return None
@@ -51,6 +55,24 @@ def check(field, content):
 	return kind
 
 
+def shrink(content, side, keep_clear=False):
+	"""A picture of at most `side` pixels, turned the right way up. A logo keeps its clear background."""
+	image = Image.open(io.BytesIO(content))
+	image.draft("RGB", (side, side))
+	image = ImageOps.exif_transpose(image)
+	image.thumbnail((side, side))
+	out = io.BytesIO()
+	if keep_clear:
+		image.convert("RGBA").save(out, "PNG", optimize=True)
+		return out.getvalue()
+	if image.mode != "RGB":
+		clear = image.convert("RGBA")
+		image = Image.new("RGB", clear.size, "white")
+		image.paste(clear, mask=clear.getchannel("A"))
+	image.save(out, "JPEG", quality=85, optimize=True)
+	return out.getvalue()
+
+
 def store(doc, field, private=True):
 	"""Save the uploaded file on `doc.field` and remove the file it replaces."""
 	upload = frappe.request.files.get("file") if frappe.request else None
@@ -62,6 +84,10 @@ def store(doc, field, private=True):
 
 def save(doc, field, filename, content, private=True):
 	kind = check(field, content)
+	if field == "photo":
+		kind, content = "jpg", shrink(content, 1600)
+	elif field == "club_logo":
+		kind, content = "png", shrink(content, 512, keep_clear=True)
 	stem = os.path.splitext(os.path.basename(filename or field))[0][:60] or field
 	old = doc.get(field)
 	new = frappe.get_doc(

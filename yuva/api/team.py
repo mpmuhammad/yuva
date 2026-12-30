@@ -56,6 +56,7 @@ def out(team):
 		)
 	return {
 		"club_name": team.team_name,
+		"club_logo": team.club_logo,
 		"unit": team.unit,
 		"manager_name": team.manager_name,
 		"status": team.status,
@@ -111,6 +112,16 @@ def upload_file(token: str, no: int, field: str):
 	doc = member(team, no)
 	files.store(doc, field)
 	doc.save(ignore_permissions=True)
+	return out(team)
+
+
+@frappe.whitelist(allow_guest=True, methods=["POST"])
+@rate_limit(limit=100, seconds=3600)
+def upload_logo(token: str):
+	"""The logo is a public file, because the live pages show it."""
+	team = find_open(token)
+	files.store(team, "club_logo", private=False)
+	team.save(ignore_permissions=True)
 	return out(team)
 
 

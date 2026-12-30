@@ -9,7 +9,7 @@
 					<thead><tr><th scope="col" class="!text-left">Team</th><th v-for="[k, full] in COLS" :key="k" scope="col" class="!px-1 text-center"><abbr :title="full" class="no-underline">{{ k }}</abbr></th><th scope="col" class="!px-1 text-center">Points</th></tr></thead>
 					<tbody>
 						<tr v-for="r in group.rows" :key="r.team" :class="r.through && r.played && 'bg-soft'">
-							<th scope="row" class="break-words text-left font-bold">{{ r.team_name }}</th>
+							<th scope="row" class="text-left font-bold"><span class="flex items-center gap-2"><ClubLogo :src="r.logo" /><span class="min-w-0 break-words">{{ r.team_name }}</span></span></th>
 							<td v-for="k in ['played', 'won', 'drawn', 'lost']" :key="k" class="!px-1">{{ r[k] }}</td>
 							<td class="!px-1">{{ r.gd > 0 ? '+' : r.gd < 0 ? '−' : '' }}{{ Math.abs(r.gd) }}</td>
 							<td class="!px-1 text-[21px] font-extrabold">{{ r.points }}</td>
@@ -28,6 +28,7 @@
 import { computed, ref } from 'vue'
 import { app, get } from '@/api'
 import { usePoll } from '@/poll'
+import ClubLogo from '@/components/ClubLogo.vue'
 import MatchRow from '@/components/MatchRow.vue'
 import PhonePage from '@/components/PhonePage.vue'
 import Tabs from '@/components/Tabs.vue'

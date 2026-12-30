@@ -3,7 +3,7 @@
 		<template #top>
 			<template v-if="m">
 				<h1 class="!text-[18px] !font-semibold [font-stretch:100%]">{{ matchLine(m) }}</h1>
-				<div v-for="s in ['a', 'b']" :key="s" class="wide mt-1 flex items-center justify-between gap-3 text-[32px]"><span class="min-w-0 break-words">{{ m[`name_${s}`] }}</span><span v-if="m.state !== 'Not started'" class="text-[42px]">{{ m[`score_${s}`] }}</span></div>
+				<div v-for="s in ['a', 'b']" :key="s" class="wide mt-1 flex items-center justify-between gap-3 text-[32px]"><span class="flex min-w-0 items-center gap-3"><ClubLogo :src="m[`logo_${s}`]" :size="44" /><span class="min-w-0 break-words">{{ m[`name_${s}`] }}</span></span><span v-if="m.state !== 'Not started'" class="text-[42px]">{{ m[`score_${s}`] }}</span></div>
 				<div v-if="penaltyLine(m)" class="font-semibold">{{ penaltyLine(m) }}</div>
 			</template>
 		</template>
@@ -41,6 +41,7 @@ import { toast } from 'frappe-ui'
 import { get, kickoff, matchLine, penaltyLine } from '@/api'
 import { usePoll } from '@/poll'
 import AppButton from '@/components/AppButton.vue'
+import ClubLogo from '@/components/ClubLogo.vue'
 import PhonePage from '@/components/PhonePage.vue'
 import Tabs from '@/components/Tabs.vue'
 

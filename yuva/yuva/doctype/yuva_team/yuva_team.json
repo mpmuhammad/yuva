@@ -14,6 +14,7 @@
   "team_letter",
   "c1",
   "team_name",
+  "club_logo",
   "status",
   "correction_note",
   "group_name",
@@ -70,6 +71,12 @@
    "in_list_view": 1,
    "label": "Club name",
    "length": 40
+  },
+  {
+   "description": "Shown on the public pages.",
+   "fieldname": "club_logo",
+   "fieldtype": "Attach Image",
+   "label": "Club logo"
   },
   {
    "default": "Draft",
@@ -139,7 +146,7 @@
  "index_web_pages_for_search": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-30 17:40:00.000000",
+ "modified": "2026-12-30 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Yuva",
  "name": "Yuva Team",

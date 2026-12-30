@@ -30,7 +30,7 @@
 			<template v-else-if="d.status === 'Approved'">
 				<p>Each team adds its own members with its link or QR code. We emailed the link to the team manager. Share it only with that team.</p>
 				<section v-for="t in d.teams" :key="t.name" class="flex flex-col gap-3 rounded-lg border-2 border-main p-4">
-					<div><h2 class="break-words">{{ t.club_name }}</h2><p class="font-semibold" :class="t.status === 'Correction' ? 'text-bad' : 'text-main'">{{ stateOf(t) }}</p></div>
+					<div class="flex items-center gap-3"><ClubLogo :src="t.club_logo" :size="56" /><div class="min-w-0"><h2 class="break-words">{{ t.club_name }}</h2><p class="font-semibold" :class="t.status === 'Correction' ? 'text-bad' : 'text-main'">{{ stateOf(t) }}</p></div></div>
 					<p v-if="t.status === 'Correction'">{{ t.note }}</p>
 					<TeamLink v-if="['Draft', 'Correction'].includes(t.status) && d.registration === 'open'" :link="t.link" :name="t.club_name" />
 					<details v-if="t.members.length"><summary class="min-h-[44px] cursor-pointer py-2 font-semibold">Members added: {{ t.members.length }}</summary><ol class="list-decimal pl-6"><li v-for="m in t.members" :key="m">{{ m }}</li></ol></details>
@@ -70,6 +70,7 @@ import { computed, onMounted, ref } from 'vue'
 import { toast } from 'frappe-ui'
 import { app, confirm, day, get, message, post, rupees, run } from '@/api'
 import AppButton from '@/components/AppButton.vue'
+import ClubLogo from '@/components/ClubLogo.vue'
 import Field from '@/components/Field.vue'
 import FileBox from '@/components/FileBox.vue'
 import PhonePage from '@/components/PhonePage.vue'

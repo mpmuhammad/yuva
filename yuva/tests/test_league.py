@@ -339,7 +339,7 @@ class TestLeague(IntegrationTestCase):
 		for field, content in (
 			("photo", pdf(1)),
 			("id_proof", b"%PDF-1.4 broken"),
-			("photo", jpg(1) + b"0" * files.MB),
+			("id_proof", jpg(1) + b"0" * 3 * files.MB),
 			("affidavit", b"MZ virus"),
 			("id_proof", b""),
 			("photo", b"\xff\xd8\xffbroken"),
@@ -347,6 +347,33 @@ class TestLeague(IntegrationTestCase):
 			with self.assertRaises(frappe.ValidationError):
 				files.check(field, content)
 		self.assertEqual(files.check("id_proof", pdf(1)), "pdf")
+
+	def test_photo_and_logo_of_any_size(self):
+		def picture(mode, side, kind):
+			out = io.BytesIO()
+			Image.effect_noise((side, side), 90).convert(mode).save(out, kind)
+			return out.getvalue()
+
+		self.fill(self.approve(1))
+		self.as_user("Guest")
+		member = frappe.get_last_doc("Yuva Player")
+		big = picture("RGB", 3500, "PNG")
+		self.assertGreater(len(big), 8 * files.MB)
+		for content in (big, picture("RGB", 20, "JPEG"), picture("RGBA", 900, "WEBP")):
+			files.save(member, "photo", "x.heic", content)
+			saved = frappe.get_doc("File", {"file_url": member.photo, "attached_to_name": member.name})
+			image = Image.open(io.BytesIO(saved.get_content()))
+			self.assertEqual((image.format, saved.is_private), ("JPEG", 1))
+			self.assertLessEqual(max(image.size), 1600)
+		club = frappe.get_last_doc("Yuva Team")
+		clear = io.BytesIO()
+		Image.new("RGBA", (2000, 1000), (0, 0, 0, 0)).save(clear, "PNG")
+		files.save(club, "club_logo", "logo.png", clear.getvalue(), private=False)
+		saved = frappe.get_doc("File", {"file_url": club.club_logo, "attached_to_name": club.name})
+		image = Image.open(io.BytesIO(saved.get_content()))
+		self.assertEqual((image.size, image.getpixel((0, 0))[3], saved.is_private), ((512, 256), 0, 0))
+		with self.assertRaises(frappe.ValidationError):
+			files.save(club, "club_logo", "logo.svg", b"<svg onload='alert(1)'/>", private=False)
 
 	def test_member_rules(self):
 		a, b = self.tokens(self.approve(1, 2))
