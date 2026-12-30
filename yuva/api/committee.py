@@ -23,6 +23,7 @@ def registrations():
 		fields=[
 			"name", "unit", "status", "team_count", "team_code",
 			"upi_transaction_no", "payment_proof", "affidavit", "fee_status", "affidavit_status", "correction_note",
+			"president_name", "president_mobile", "president_email", "secretary_name", "secretary_mobile", "secretary_email",
 		],
 		order_by="unit",
 	)  # fmt: skip
@@ -46,7 +47,12 @@ def registrations():
 	)
 	teams = frappe.get_all("Yuva Team", {"season": season.name}, ["name", "registration"])
 	for r in rows:
-		r.update({k: contacts[r.unit][k] for k in ("secretary_name", "mobile", "email")})
+		unit = contacts[r.unit]
+		r.email = unit.email
+		if not r.secretary_name:
+			r.update(
+				secretary_name=unit.secretary_name, secretary_mobile=unit.mobile, secretary_email=unit.email
+			)
 		r.clubs = [c for c in clubs if c.parent == r.name]
 		r.players = sum(counts.get(t.name, 0) for t in teams if t.registration == r.name)
 		r.players_needed = r.team_count * season.players_per_team

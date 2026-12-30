@@ -14,6 +14,14 @@
   "team_count",
   "team_code",
   "c1",
+  "s_officers",
+  "president_name",
+  "president_mobile",
+  "president_email",
+  "c_officers",
+  "secretary_name",
+  "secretary_mobile",
+  "secretary_email",
   "s_clubs",
   "teams",
   "s1",
@@ -71,6 +79,49 @@
   {
    "fieldname": "c1",
    "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "s_officers",
+   "fieldtype": "Section Break",
+   "label": "President and secretary"
+  },
+  {
+   "fieldname": "president_name",
+   "fieldtype": "Data",
+   "label": "President name",
+   "length": 60
+  },
+  {
+   "fieldname": "president_mobile",
+   "fieldtype": "Data",
+   "label": "President mobile"
+  },
+  {
+   "fieldname": "president_email",
+   "fieldtype": "Data",
+   "label": "President email",
+   "options": "Email"
+  },
+  {
+   "fieldname": "c_officers",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "secretary_name",
+   "fieldtype": "Data",
+   "label": "Secretary name",
+   "length": 60
+  },
+  {
+   "fieldname": "secretary_mobile",
+   "fieldtype": "Data",
+   "label": "Secretary mobile"
+  },
+  {
+   "fieldname": "secretary_email",
+   "fieldtype": "Data",
+   "label": "Secretary email",
+   "options": "Email"
   },
   {
    "fieldname": "s_clubs",
@@ -135,7 +186,7 @@
  "index_web_pages_for_search": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-30 17:40:00.000000",
+ "modified": "2026-12-30 23:30:00.000000",
  "modified_by": "Administrator",
  "module": "Yuva",
  "name": "Yuva Unit Registration",
