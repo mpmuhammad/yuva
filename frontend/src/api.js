@@ -21,10 +21,11 @@ export async function run(method, params, done) {
 	}
 }
 
-export async function upload(method, file, params) {
+/** Send fields and files together. `parts` holds the files, by field name. */
+export async function send(method, params, parts) {
 	const body = new FormData()
-	for (const [key, value] of Object.entries(params)) body.append(key, value)
-	body.append('file', file, file.name)
+	for (const [key, value] of Object.entries(params)) if (value !== null && value !== undefined) body.append(key, value)
+	for (const [key, file] of Object.entries(parts)) if (file) body.append(key, file, file.name)
 	const response = await fetch(`/api/method/yuva.api.${method}`, {
 		method: 'POST',
 		headers: { Accept: 'application/json', 'X-Frappe-CSRF-Token': window.csrf_token || '' },
@@ -34,10 +35,11 @@ export async function upload(method, file, params) {
 	if (!response.ok) {
 		if (response.status === 413) throw new Error('The file is too large.')
 		const list = JSON.parse(data._server_messages || '[]').map((m) => JSON.parse(m).message)
-		throw new Error(plain(list[0]) || 'The file was not saved. Try again.')
+		throw new Error(plain(list[0]) || 'This was not saved. Check your internet and try again.')
 	}
 	return data.message
 }
+export const upload = (method, file, params) => send(method, params, { file })
 
 export const app = reactive({ season: null, me: { user: null }, ready: false })
 

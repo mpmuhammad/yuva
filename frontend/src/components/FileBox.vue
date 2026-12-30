@@ -1,20 +1,21 @@
 <template>
 	<div
 		class="flex items-center gap-3 rounded-lg border-2 border-dashed px-4 py-3"
-		:class="error ? 'border-bad' : url ? 'border-main bg-soft' : 'border-edge'"
+		:class="error ? 'border-bad' : url || held ? 'border-main bg-soft' : 'border-edge'"
 	>
 		<div class="min-w-0 flex-1">
 			<div class="font-semibold">{{ label }}</div>
 			<div class="text-[14px]" :class="error ? 'text-bad' : 'text-muted'" role="status">
-				<template v-if="busy">Uploading</template>
+				<template v-if="busy">{{ hold ? 'Preparing' : 'Uploading' }}</template>
 				<template v-else-if="error">{{ error }}</template>
+				<span v-else-if="held" class="break-all">{{ held.name }}</span>
 				<template v-else-if="url === true">Uploaded</template>
 				<a v-else-if="url" :href="url" target="_blank" rel="noopener" class="link">Uploaded, open file</a>
 				<template v-else>{{ rule }}</template>
 			</div>
 		</div>
 		<label v-if="!locked" class="inline-flex h-11 cursor-pointer items-center rounded-lg border-2 border-main bg-white px-4 font-bold text-main focus-within:outline focus-within:outline-[3px] focus-within:outline-coal">
-			{{ url ? 'Change' : error ? 'Try again' : 'Upload' }}
+			{{ url || held ? 'Change' : error ? 'Try again' : 'Upload' }}
 			<input type="file" class="sr-only" :accept="accept" :aria-label="`Upload ${label}`" :disabled="busy" @change="pick" />
 		</label>
 	</div>
@@ -43,7 +44,10 @@ const props = defineProps({
 	locked: Boolean,
 	/** Called before the upload, for example to save the player first. Return extra parameters or false. */
 	before: Function,
+	/** Keep the file in the form (v-model) instead of sending it at once. */
+	hold: Boolean,
 })
+const held = defineModel()
 const emit = defineEmits(['done'])
 const busy = ref(false)
 const error = ref('')
@@ -93,6 +97,7 @@ async function pick(event) {
 		const file = await shrink(chosen, limit)
 		// A photo or club logo has no limit here: if this phone cannot shrink it, the server does.
 		if (file.size > limit && !anySize.value) throw new Error(`That file was too large. Use ${rule.value}.`)
+		if (props.hold) return (held.value = file)
 		const extra = props.before ? await props.before() : {}
 		if (extra === false) return
 		emit('done', await upload(props.method, file, { field: props.field, ...props.params, ...extra }))

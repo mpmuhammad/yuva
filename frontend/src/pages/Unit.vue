@@ -17,13 +17,27 @@
 					<Field v-model="t.manager_name" label="Team manager" maxlength="60" placeholder="Full name" required />
 					<Field v-model="t.manager_mobile" label="Manager's phone number" type="tel" inputmode="numeric" placeholder="10 digits" required />
 					<Field v-model="t.manager_email" label="Manager's email" type="email" help="The team's registration link goes to this email." required />
-					<button v-if="clubs.length > 1" type="button" class="link min-h-[44px] self-start !text-bad" @click="clubs.splice(i, 1)">Remove this team</button>
+					<button v-if="canResize && clubs.length > 1" type="button" class="link min-h-[44px] self-start !text-bad" @click="clubs.splice(i, 1)">Remove this team</button>
 				</fieldset>
-				<AppButton v-if="clubs.length < d.max_teams" look="line" @click="clubs.push({ ...EMPTY })">Add another team</AppButton>
-				<p class="note">A unit can enter {{ d.max_teams }} {{ d.max_teams === 1 ? 'team' : 'teams' }} at most.</p>
-				<div v-if="d.fee_per_team" class="flex items-baseline justify-between border-t border-line pt-3"><span>Fee to pay next</span><span class="text-[20px] font-bold">{{ rupees(d.fee_per_team * clubs.length) }}</span></div>
+				<AppButton v-if="canResize && clubs.length < d.max_teams" look="line" @click="clubs.push({ ...EMPTY })">Add another team</AppButton>
+				<p v-if="canResize" class="note">A unit can enter {{ d.max_teams }} {{ d.max_teams === 1 ? 'team' : 'teams' }} at most.</p>
+				<template v-if="!d.status">
+					<section class="flex flex-col gap-3">
+						<h2>Registration fee</h2>
+						<dl class="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 rounded-lg bg-soft px-4 py-3"><dt>{{ clubs.length }} × {{ rupees(d.fee_per_team) }}</dt><dd class="text-right text-[20px] font-bold">{{ rupees(d.fee_per_team * clubs.length) }}</dd><template v-if="d.upi_id"><dt>Pay by UPI to</dt><dd class="break-all text-right font-semibold">{{ d.upi_id }}</dd></template></dl>
+						<Field v-model="utr" label="UPI transaction number" inputmode="numeric" maxlength="12" placeholder="12 digits" />
+						<FileBox v-model="papers.payment_proof" label="Payment screenshot" field="payment_proof" hold />
+					</section>
+					<section class="flex flex-col gap-3">
+						<h2>Unit committee affidavit</h2>
+						<ol class="list-decimal pl-5"><li>Print the affidavit format.</li><li>Unit president and secretary sign it, with the unit seal.</li><li>Scan it or take a clear photo, then add it here.</li></ol>
+						<a v-if="d.affidavit_format" :href="d.affidavit_format" class="link" download>Download affidavit format</a>
+						<FileBox v-model="papers.affidavit" label="Signed affidavit" field="affidavit" hold />
+					</section>
+				</template>
 				<p v-if="problem" class="font-semibold text-bad" role="alert">{{ problem }}</p>
-				<AppButton type="submit" class="mt-auto w-full" :loading="busy">Show interest</AppButton>
+				<p v-if="!d.status && missing.length" class="note">Not added yet: {{ missing.join(', ') }}. You can send now and add this later. The committee checks only when everything is here.</p>
+				<AppButton type="submit" class="mt-auto w-full" :loading="busy">{{ d.status ? 'Save teams' : 'Send interest' }}</AppButton>
 				<button v-if="d.status" type="button" class="link min-h-[44px]" @click="change = false">Cancel</button>
 			</form>
 
@@ -66,9 +80,9 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { toast } from 'frappe-ui'
-import { app, confirm, day, get, message, post, rupees, run } from '@/api'
+import { app, confirm, day, get, message, post, rupees, run, send } from '@/api'
 import AppButton from '@/components/AppButton.vue'
 import ClubLogo from '@/components/ClubLogo.vue'
 import Field from '@/components/Field.vue'
@@ -77,7 +91,7 @@ import PhonePage from '@/components/PhonePage.vue'
 import TeamLink from '@/components/TeamLink.vue'
 
 const EMPTY = { club_name: '', manager_name: '', manager_mobile: '', manager_email: '' }
-const HEAD = { Interest: 'Pay and send the affidavit', Checking: 'We are checking your papers', Correction: 'One thing to correct', Approved: 'Your unit is approved' }
+const HEAD = { Interest: 'Add what is missing', Checking: 'We are checking your papers', Correction: 'One thing to correct', Approved: 'Your unit is approved' }
 const STATE = { Pending: '', Accepted: 'Accepted', Correction: 'Correct this' }
 const d = ref(null)
 const utr = ref('')
@@ -87,12 +101,15 @@ const busy = ref(false)
 const change = ref(false)
 const clubs = ref([{ ...EMPTY }])
 const manager = ref(null)
+const papers = reactive({ payment_proof: null, affidavit: null })
+const missing = computed(() => [!utr.value && 'transaction number', !papers.payment_proof && 'payment screenshot', !papers.affidavit && 'signed affidavit'].filter(Boolean))
+const canResize = computed(() => !d.value.status || d.value.can_resize)
 const editing = computed(() => d.value && (!d.value.status || change.value))
-const title = computed(() => (!d.value ? (error.value ? "Register your unit's teams" : 'My unit') : editing.value ? 'Show interest' : HEAD[d.value.status]))
+const title = computed(() => (!d.value ? (error.value ? "Register your unit's teams" : 'My unit') : editing.value ? (d.value.status ? 'Change teams' : 'Show interest') : HEAD[d.value.status]))
 const bar = computed(() => {
 	if (!d.value) return ''
-	if (editing.value) return 'Step 1 of 4: Your teams and managers'
-	return { Approved: 'Step 4 of 4: The teams add their members', Checking: 'Step 3 of 4: The committee is checking' }[d.value.status] || 'Step 2 of 4: Pay and send the affidavit'
+	if (editing.value) return d.value.status ? 'Change your teams' : 'Step 1 of 3: Teams, payment and affidavit'
+	return { Approved: 'Step 3 of 3: The teams add their members', Checking: 'Step 2 of 3: The committee is checking' }[d.value.status] || 'Step 1 of 3: Teams, payment and affidavit'
 })
 const stateOf = (t) =>
 	({ Draft: `${t.ready} of ${d.value.players_per_team} members ready`, Correction: 'Correction needed', Submitted: 'Submitted, IDs are being checked', Confirmed: t.group ? `Confirmed, Group ${t.group}` : 'Confirmed' })[t.status]
@@ -109,7 +126,7 @@ async function saveInterest() {
 	busy.value = true
 	problem.value = ''
 	try {
-		set(await post('unit.show_interest', { teams: clubs.value }))
+		set(d.value.status ? await post('unit.show_interest', { teams: clubs.value }) : await send('unit.send_interest', { teams: JSON.stringify(clubs.value), upi_transaction_no: utr.value }, papers))
 		change.value = false
 		window.scrollTo(0, 0)
 	} catch (e) {

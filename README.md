@@ -28,8 +28,8 @@ bench build --app yuva
 
 ## How a season runs
 
-1. A unit signs in and shows interest: for each team, the club name and the team manager with email and phone.
-2. The unit pays, and uploads the payment proof and the signed affidavit.
+1. A unit signs in and shows interest in one form: the club name and the manager of each team, the payment details with a screenshot, and the signed affidavit.
+2. Papers that were not ready can be added later. The committee is told when everything is here.
 3. The committee accepts both, or sends them back with a note. Accepting makes a registration link and QR code for each team, and emails the link to the managers.
 4. Whoever opens a team's link or scans its QR code adds that team's members, and submits the team. The committee checks the IDs and confirms.
 5. The committee draws the groups and confirms them. This makes all matches, including the knockout.

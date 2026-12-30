@@ -49,7 +49,8 @@ def mine():
 		)  # fmt: skip
 		out["fee_total"] = (season.fee_per_team or 0) * doc.team_count
 		out["interest"] = [{f: row.get(f) for f in TEAM_FIELDS} for row in doc.teams]
-		out["can_change"] = can_change(doc)
+		out["can_change"] = doc.status != "Approved"
+		out["can_resize"] = can_resize(doc)
 		out["teams"] = [
 			team_out(frappe.get_doc("Yuva Team", t))
 			for t in frappe.get_all(
@@ -78,21 +79,51 @@ def team_out(team):
 	}
 
 
-def can_change(doc):
-	"""Teams can change until something is paid or sent, because the fee depends on them."""
+def can_resize(doc):
+	"""The number of teams can change until something is paid or sent, because the fee depends on it."""
 	return doc.status == "Interest" and not (doc.upi_transaction_no or doc.payment_proof or doc.affidavit)
 
 
-@frappe.whitelist(methods=["POST"])
-def show_interest(teams: list[dict]):
+def set_teams(teams):
 	season = check_open()
 	unit = access.my_unit()
 	doc = access.my_registration(throw=False) or frappe.new_doc(
 		"Yuva Unit Registration", season=season.name, unit=unit.name
 	)
-	if not doc.is_new() and not can_change(doc):
-		frappe.throw(_("You already started paying, so the teams cannot change. Contact the committee."))
+	if doc.status == "Approved":
+		frappe.throw(_("Your teams are already approved."))
+	if not doc.is_new() and len(teams) != doc.team_count and not can_resize(doc):
+		frappe.throw(
+			_("You already sent the payment, so the number of teams cannot change. Contact the committee.")
+		)
 	doc.set("teams", [{f: row.get(f) for f in TEAM_FIELDS} for row in teams])
+	doc.save(ignore_permissions=True)
+	return doc
+
+
+@frappe.whitelist(methods=["POST"])
+def show_interest(teams: list[dict]):
+	"""Save or change the teams and their managers."""
+	set_teams(teams)
+	return mine()
+
+
+@frappe.whitelist(methods=["POST"])
+def send_interest(teams: str, upi_transaction_no: str | None = None):
+	"""The first form in one go: teams, payment and affidavit. If one part is refused, nothing is saved.
+
+	The papers may come later, but the committee checks only when all of them are here.
+	"""
+	if access.my_registration(throw=False):
+		frappe.throw(_("Your unit already sent its interest. Open the page again."))
+	rows = frappe.parse_json(teams)
+	if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
+		frappe.throw(_("Enter the teams."))
+	doc = set_teams(rows)
+	doc.upi_transaction_no = (upi_transaction_no or "").strip() or None
+	for field in ("payment_proof", "affidavit"):
+		if files.sent(field):
+			files.store(doc, field, name=field)
 	doc.save(ignore_permissions=True)
 	return mine()
 

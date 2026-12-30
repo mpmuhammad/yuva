@@ -5,6 +5,8 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, today
 from PIL import Image
 from pypdf import PdfWriter
+from werkzeug.test import EnvironBuilder
+from werkzeug.wrappers import Request
 
 from yuva.api import auth, committee, public, scorer, team, unit
 from yuva.league import access, files, fixtures
@@ -173,6 +175,45 @@ class TestLeague(IntegrationTestCase):
 		self.as_user("Guest")
 		with self.assertRaises(frappe.PermissionError):
 			unit.mine()
+
+	def send(self, teams, utr=None, **parts):
+		"""Call the form endpoint the way the browser does."""
+		old = getattr(frappe.local, "request", None)
+		data = {k: (io.BytesIO(v), f"{k}.{files.kind_of(v) or 'bin'}") for k, v in parts.items()}
+		frappe.local.request = Request(EnvironBuilder(method="POST", data=data).get_environ())
+		try:
+			return unit.send_interest(frappe.as_json(teams), utr)
+		finally:
+			frappe.local.request = old
+
+	def test_interest_with_papers_in_one_form(self):
+		self.as_user("yuva-unit1@example.com")
+		out = self.send(self.clubs(1, 2), "123456789012", payment_proof=jpg(1), affidavit=pdf(1))
+		self.assertEqual((out["status"], out["fee_total"]), ("Checking", 1000))
+		self.assertTrue(
+			out["payment_proof"].startswith("/private/") and out["affidavit"].startswith("/private/")
+		)
+		with self.assertRaises(frappe.ValidationError):
+			self.send(self.clubs(1, 2))
+		# Names and managers can still be corrected, but not the number of teams.
+		unit.show_interest([c | {"manager_name": "New"} for c in self.clubs(1, 2)])
+		self.assertEqual(unit.mine()["status"], "Checking")
+		with self.assertRaises(frappe.ValidationError):
+			unit.show_interest(self.clubs(1, 1))
+
+	def test_interest_without_papers_waits(self):
+		self.as_user("yuva-unit1@example.com")
+		out = self.send(self.clubs(1, 1), "123456789012")
+		self.assertEqual((out["status"], out["upi_transaction_no"]), ("Interest", "123456789012"))
+		self.as_user("yuva-unit2@example.com")
+		for bad in (dict(utr="12"), dict(utr="123456789012"), dict(affidavit=b"broken")):
+			with self.assertRaises(frappe.ValidationError):
+				frappe.db.savepoint("form")
+				try:
+					self.send(self.clubs(2, 1), **bad)
+				finally:
+					frappe.db.rollback(save_point="form")
+		self.assertIsNone(unit.mine()["status"])
 
 	def test_unit_master(self):
 		self.assertEqual(frappe.db.get_value("Yuva Unit", "T Unit 1", "user"), "yuva-unit1@example.com")

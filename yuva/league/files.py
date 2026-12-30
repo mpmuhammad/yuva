@@ -73,13 +73,17 @@ def shrink(content, side, keep_clear=False):
 	return out.getvalue()
 
 
-def store(doc, field, private=True):
+def store(doc, field, private=True, name="file"):
 	"""Save the uploaded file on `doc.field` and remove the file it replaces."""
-	upload = frappe.request.files.get("file") if frappe.request else None
+	upload = sent(name)
 	if not upload:
 		frappe.throw(_("Choose a file."))
 	limit = RULES[field][1]
 	return save(doc, field, upload.filename, upload.stream.read(limit + 1), private)
+
+
+def sent(name):
+	return frappe.request.files.get(name) if frappe.request else None
 
 
 def save(doc, field, filename, content, private=True):
