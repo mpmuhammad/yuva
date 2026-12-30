@@ -88,18 +88,16 @@ class TestLeague(IntegrationTestCase):
 			for x in "ABC"[:teams]
 		]
 
-	def officers(self, no):
-		"""The secretary's email becomes the login of the unit."""
+	def person(self, no):
+		"""The contact person. This email becomes the login of the unit."""
 		return {
-			"president_name": f"President {no}",
-			"president_mobile": "9847033333",
-			"president_email": f"yuva-president{no}@example.com",
-			"secretary_name": f"Secretary {no}",
-			"secretary_mobile": "9847044444",
-			"secretary_email": f"yuva-unit{no}@example.com",
+			"contact_role": "Secretary",
+			"contact_name": f"Secretary {no}",
+			"contact_mobile": "9847044444",
+			"contact_email": f"yuva-unit{no}@example.com",
 		}
 
-	def send(self, no, clubs, utr=None, officers=None, **parts):
+	def send(self, no, clubs, utr=None, person=None, cash=None, **parts):
 		"""Call the open form the way the browser does, without a login. Returns the private link's key."""
 		self.as_user("Guest")
 		old = getattr(frappe.local, "request", None)
@@ -107,9 +105,12 @@ class TestLeague(IntegrationTestCase):
 		frappe.local.request = Request(EnvironBuilder(method="POST", data=data).get_environ())
 		# The form is limited per address, so each call comes from its own.
 		frappe.local.request_ip = frappe.generate_hash()
-		people = self.officers(no) | (officers or {})
+		person = self.person(no) | (person or {})
+		mode = "Cash" if cash else "UPI"
 		try:
-			out = unit.send_interest(f"T Unit {no}", frappe.as_json(clubs), frappe.as_json(people), utr)
+			out = unit.send_interest(
+				f"T Unit {no}", frappe.as_json(clubs), frappe.as_json(person), mode, utr, cash
+			)
 		finally:
 			frappe.local.request = old
 		self.links[f"yuva-unit{no}@example.com"] = out["token"]
@@ -121,7 +122,7 @@ class TestLeague(IntegrationTestCase):
 
 	def papers(self, email, utr):
 		self.as_user("Guest")
-		unit.save_payment(utr, self.links[email])
+		unit.save_payment("UPI", utr, token=self.links[email])
 		doc = access.my_registration(token=self.links[email])
 		files.save(doc, "payment_proof", "pay.jpg", jpg(int(utr[-4:])))
 		files.save(doc, "affidavit", "aff.pdf", pdf(int(utr[-4:])))
@@ -254,7 +255,7 @@ class TestLeague(IntegrationTestCase):
 	def test_two_units_cannot_share_a_login(self):
 		self.register(1)
 		with self.assertRaises(frappe.ValidationError):
-			self.send(2, self.clubs(2, 1), officers={"secretary_email": "yuva-unit1@example.com"})
+			self.send(2, self.clubs(2, 1), person={"contact_email": "yuva-unit1@example.com"})
 		self.as_user(self.committee)
 		committee.save_unit("T Unit 3", enabled=0, name="T Unit 3")
 		with self.assertRaises(frappe.ValidationError):
@@ -271,21 +272,94 @@ class TestLeague(IntegrationTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			unit.show_interest(self.clubs(1, 1), token=key)
 
-	def test_president_and_secretary_are_needed(self):
-		for bad in ({"president_email": ""}, {"president_mobile": "123"}, {"secretary_name": " "}):
+	def test_contact_person_is_needed(self):
+		for bad in (
+			{"contact_role": ""},
+			{"contact_role": "Coach"},
+			{"contact_email": ""},
+			{"contact_mobile": "123"},
+			{"contact_name": " "},
+		):
 			with self.assertRaises(frappe.ValidationError):
-				self.send(1, self.clubs(1, 1), officers=bad)
-		key = self.send(1, self.clubs(1, 1))
-		self.assertEqual(unit.mine(key)["officers"]["president_name"], "President 1")
+				self.send(1, self.clubs(1, 1), person=bad)
+		key = self.send(1, self.clubs(1, 1), person={"contact_role": "President"})
+		self.assertEqual(unit.mine(key)["person"]["contact_role"], "President")
 		self.as_user(self.committee)
-		self.assertEqual(committee.registrations()[0].president_mobile, "9847033333")
+		self.assertEqual(committee.registrations()[0].contact_mobile, "9847044444")
+
+	def test_cash_payment(self):
+		"""Cash needs the name of the person who received it, and no transaction number or screenshot."""
+		key = self.send(1, self.clubs(1, 1), cash="Ravi  K", affidavit=pdf(1))
+		out = unit.mine(key)
+		self.assertEqual((out["status"], out["cash_given_to"]), ("Checking", "Ravi K"))
+		self.as_user(self.committee)
+		row = committee.registrations()[0]
+		self.assertEqual((row.payment_mode, row.cash_given_to), ("Cash", "Ravi K"))
+		committee.verify(row.name, "Correction", "Accepted", "Ravi did not get it")
+		self.as_user("Guest")
+		with self.assertRaises(frappe.ValidationError):
+			unit.save_payment("Cash", token=key)
+		with self.assertRaises(frappe.ValidationError):
+			unit.save_payment("Cheque", cash_given_to="Ravi K", token=key)
+		# Changing to UPI needs the UPI details, and back to cash clears them.
+		self.assertEqual(unit.save_payment("UPI", "123456789012", token=key)["status"], "Interest")
+		self.as_user(self.committee)
+		with self.assertRaises(frappe.ValidationError):
+			committee.verify(row.name, "Accepted", "Accepted")
+		self.as_user("Guest")
+		out = unit.save_payment("Cash", "123456789012", "Anwar P", token=key)
+		self.assertEqual((out["status"], out["upi_transaction_no"]), ("Checking", None))
+		self.as_user(self.committee)
+		committee.verify(row.name, "Accepted", "Accepted")
+		self.assertEqual(frappe.db.get_value("Yuva Unit Registration", row.name, "status"), "Approved")
+
+	def test_system_manager_can_do_everything(self):
+		boss = "yuva-boss@example.com"
+		if not frappe.db.exists("User", boss):
+			roles = [{"role": "System Manager"}]
+			frappe.get_doc(
+				doctype="User", email=boss, first_name="B", send_welcome_email=0, roles=roles
+			).insert()
+		email = self.approve(1)
+		name = self.fill(email)[0]
+		token = self.tokens(email)[0]
+		self.as_user("Administrator")
+		self.season.reload().update({"registration_closes": add_days(today(), -1)})
+		self.season.save()
+		# After the last date nobody else can register, or change a confirmed team.
+		self.as_user(self.committee)
+		with self.assertRaises(frappe.ValidationError):
+			team.save_member(token, 1, {"full_name": "Other Name", "consent": 1})
+		self.as_user(boss)
+		for call in (
+			committee.registrations,
+			committee.teams,
+			committee.units,
+			committee.people,
+			scorer.matches,
+		):
+			call()
+		self.assertTrue(auth.me()["committee"] and auth.me()["scorer"])
+		self.assertEqual(unit.form()["registration"], "open")
+		out = team.save_member(token, 1, {"full_name": "Other Name", "consent": 1})
+		self.assertTrue(out["can_edit"])
+		self.assertFalse(out["can_submit"])
+		self.assertEqual(frappe.db.get_value("Yuva Team", name, "status"), "Confirmed")
+		self.as_user("Guest")
+		self.assertFalse(team.get(token)["can_edit"])
+		self.assertEqual(unit.form()["registration"], "closed")
+
+	def test_committee_mail_goes_to_system_managers_without_a_committee(self):
+		with patch("yuva.league.mail.COMMITTEE", "Yuva Role Nobody Has"):
+			self.assertNotIn("Administrator", mail.committee_emails())
+		self.assertIn(self.committee, mail.committee_emails())
 
 	def test_unit_with_a_login_from_before(self):
-		"""Units that got a login before the open form keep it, also without officers."""
+		"""Units that got a login before the open form keep it, also without a contact person."""
 		email = self.register(1)
 		name = self.papers(email, "123456789012")
 		frappe.db.set_value(
-			"Yuva Unit Registration", name, {**dict.fromkeys(self.officers(1)), "link_token": None}
+			"Yuva Unit Registration", name, {**dict.fromkeys(self.person(1)), "link_token": None}
 		)
 		self.as_user(self.committee)
 		with self.assertRaises(frappe.ValidationError):
@@ -299,18 +373,18 @@ class TestLeague(IntegrationTestCase):
 		old.make_user()
 		old.save(ignore_permissions=True)
 		self.as_user("yuva-old1@example.com")
-		self.assertTrue(unit.mine()["officers_missing"])
+		self.assertTrue(unit.mine()["person_missing"])
 		self.as_user(self.committee)
 		committee.verify(name, "Accepted", "Accepted")
 		self.as_user("yuva-old1@example.com")
 		self.assertEqual(unit.mine()["status"], "Approved")
 
 	def test_emails(self):
-		"""Officers get the private link, then every team link and the login. A manager gets one link."""
+		"""The contact person gets the private link, then every team link and the login. A manager gets one link."""
 		email = "yuva-unit1@example.com"
 		clubs = self.clubs(1, 2)
 		clubs[1].update(manager_name="", manager_email="", manager_mobile="")
-		everyone = {email, "yuva-president1@example.com"}
+		everyone = {email}
 		sent = {}
 		with patch(
 			"frappe.sendmail", lambda **kw: sent.setdefault(kw["recipients"][0], []).append(kw["message"])
@@ -342,7 +416,7 @@ class TestLeague(IntegrationTestCase):
 					self.assertIn(part, sent[who][0].replace("&quot;", '"'))
 			self.assertIn(one, sent["yuva-manager1a@example.com"][0])
 			self.assertNotIn(two, sent["yuva-manager1a@example.com"][0])
-			# The team without a manager gets its link through the officers.
+			# The team without a manager gets its link through the contact person.
 			sent.clear()
 			second = unit.mine()["teams"][1]
 			unit.email_link(second["name"])
@@ -412,7 +486,7 @@ class TestLeague(IntegrationTestCase):
 		self.as_user("Guest")
 		self.assertEqual(unit.mine(self.links[email])["status"], "Correction")
 		with self.assertRaises(frappe.ValidationError):
-			unit.save_payment("999999999999", self.links[email])
+			unit.save_payment("UPI", "999999999999", token=self.links[email])
 		self.as_user(self.committee)
 		committee.verify(name, "Accepted", "Accepted")
 		self.as_user(email)

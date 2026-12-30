@@ -12,27 +12,24 @@ from yuva.league import checks, mail
 
 class YuvaUnitRegistration(Document):
 	def validate(self):
-		checks.contact(self, "president", _("president"))
-		checks.contact(self, "secretary", _("secretary"))
+		checks.contact(self, "contact", _("contact person"))
 		self.link_token = self.link_token or frappe.generate_hash(length=40)
 		self.check_login_email()
 		self.check_teams()
-		self.check_transaction()
+		self.check_payment()
 		self.set_status()
 
 	def link(self):
 		return mail.page_url(f"/register/{self.link_token}")
 
 	def check_login_email(self):
-		"""The secretary's email becomes the login of the unit, so two units cannot share one."""
-		if not self.secretary_email:
+		"""The contact person's email becomes the login of the unit, so two units cannot share one."""
+		if not self.contact_email:
 			return
-		unit = {"email": self.secretary_email, "name": ["!=", self.unit]}
-		other = {"secretary_email": self.secretary_email, "season": self.season, "unit": ["!=", self.unit]}
+		unit = {"email": self.contact_email, "name": ["!=", self.unit]}
+		other = {"contact_email": self.contact_email, "season": self.season, "unit": ["!=", self.unit]}
 		if frappe.db.exists("Yuva Unit", unit) or frappe.db.exists("Yuva Unit Registration", other):
-			frappe.throw(
-				_("Another unit already uses the secretary's email {0}.").format(self.secretary_email)
-			)
+			frappe.throw(_("Another unit already uses the email {0}.").format(self.contact_email))
 
 	def check_teams(self):
 		limit = frappe.get_cached_value("Yuva Season", self.season, "max_teams_per_unit")
@@ -58,7 +55,13 @@ class YuvaUnitRegistration(Document):
 		if opened and opened != self.team_count:
 			frappe.throw(_("The teams are already open, so their number cannot change."))
 
-	def check_transaction(self):
+	def check_payment(self):
+		"""UPI has a transaction number and a screenshot. Cash has the name of the person who received it."""
+		if self.payment_mode == "Cash":
+			self.upi_transaction_no = None
+			self.cash_given_to = checks.words(self.cash_given_to) or None
+			return
+		self.cash_given_to = None
 		if not self.upi_transaction_no:
 			return
 		self.upi_transaction_no = self.upi_transaction_no.strip()
@@ -70,6 +73,11 @@ class YuvaUnitRegistration(Document):
 		):
 			frappe.throw(_("This UPI transaction number was already used."))
 
+	def is_paid(self):
+		if self.payment_mode == "Cash":
+			return bool(self.cash_given_to)
+		return bool(self.upi_transaction_no and self.payment_proof)
+
 	def set_status(self):
 		checks = (self.fee_status, self.affidavit_status)
 		if "Correction" in checks:
@@ -79,7 +87,7 @@ class YuvaUnitRegistration(Document):
 		elif checks == ("Accepted", "Accepted"):
 			self.status = "Approved"
 			self.team_code = self.team_code or self.new_team_code()
-		elif self.upi_transaction_no and self.payment_proof and self.affidavit:
+		elif self.is_paid() and self.affidavit:
 			self.status = "Checking"
 		else:
 			self.status = "Interest"
@@ -105,7 +113,7 @@ class YuvaUnitRegistration(Document):
 			frappe.get_doc("Yuva Unit", self.unit).give_login(self)
 			self.send_approval()
 		elif self.status == "Correction":
-			mail.to_officers(
+			mail.to_contact(
 				self,
 				_("One thing to correct"),
 				[_("The committee checked your papers and asks you to correct this:"), self.correction_note],
@@ -114,16 +122,14 @@ class YuvaUnitRegistration(Document):
 
 	def send_receipt(self):
 		"""The first email, with the private link. No login is needed until the unit is approved."""
-		mail.to_officers(
+		mail.to_contact(
 			self,
 			_("{0}: we received your interest").format(self.unit),
 			[
 				_("We received the interest of {0} in the football league.").format(self.unit),
 				None
 				if self.status == "Checking"
-				else _(
-					"The transaction number, payment screenshot or affidavit is still missing. Add it soon."
-				),
+				else _("The payment details or the affidavit are still missing. Add them soon."),
 				_(
 					"Use this link to see the status and to add or change details until the committee approves. No login is needed. Do not share the link."
 				),
@@ -133,10 +139,10 @@ class YuvaUnitRegistration(Document):
 		)
 
 	def send_approval(self):
-		"""The unit, president and secretary get every team's link. A manager gets the link of one team."""
+		"""The contact person gets every team's link. A manager gets the link of one team."""
 		names = frappe.get_all("Yuva Team", {"registration": self.name}, order_by="team_letter", pluck="name")
 		teams = [frappe.get_doc("Yuva Team", name) for name in names]
-		mail.to_officers(
+		mail.to_contact(
 			self,
 			_("Your unit is approved"),
 			[

@@ -8,10 +8,18 @@ HOME = "/yuva-champions-league"
 
 
 def committee_emails():
-	users = frappe.get_all("Has Role", filters={"role": COMMITTEE, "parenttype": "User"}, pluck="parent")
-	return frappe.get_all(
-		"User", filters={"name": ["in", users], "enabled": 1, "email": ["is", "set"]}, pluck="email"
-	)
+	"""The match committee, or the System Managers while nobody has that role."""
+	for role in (COMMITTEE, "System Manager"):
+		users = frappe.get_all("Has Role", filters={"role": role, "parenttype": "User"}, pluck="parent")
+		filters = {"name": ["in", users], "enabled": 1, "email": ["is", "set"]}
+		emails = [
+			u.email
+			for u in frappe.get_all("User", filters=filters, fields=["name", "email"])
+			if u.name != "Administrator"
+		]
+		if emails:
+			return emails
+	return []
 
 
 def send(recipients, subject, paragraphs, button=None, link=None, more=()):
@@ -66,8 +74,8 @@ def to_unit(unit, subject, paragraphs, button=None):
 	)
 
 
-def to_officers(registration, subject, paragraphs, buttons):
-	"""Write to the president, the secretary and the unit's own email, each address once.
+def to_contact(registration, subject, paragraphs, buttons):
+	"""Write to the contact person and the unit's own email, each address once.
 
 	An approved unit has a login. Only that email opens the unit page, so the text says which one it is.
 	"""
@@ -78,9 +86,8 @@ def to_officers(registration, subject, paragraphs, buttons):
 		if registration.status == "Approved":
 			buttons = [*buttons, (_("Open your unit page"), login_url("/unit"))]
 			paragraphs = [*paragraphs, _("The unit page needs a login."), first_time(unit.email)]
-	for who in ("secretary", "president"):
-		if registration.get(f"{who}_email"):
-			people[registration.get(f"{who}_email")] = registration.get(f"{who}_name")
+	if registration.contact_email:
+		people[registration.contact_email] = registration.contact_name
 	for email, name in people.items():
 		send(email, subject, [_("Hello {0},").format(name), *paragraphs], more=buttons)
 

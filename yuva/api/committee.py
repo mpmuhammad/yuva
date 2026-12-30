@@ -23,7 +23,7 @@ def registrations():
 		fields=[
 			"name", "unit", "status", "team_count", "team_code",
 			"upi_transaction_no", "payment_proof", "affidavit", "fee_status", "affidavit_status", "correction_note",
-			"president_name", "president_mobile", "president_email", "secretary_name", "secretary_mobile", "secretary_email",
+			"payment_mode", "cash_given_to", "contact_role", "contact_name", "contact_mobile", "contact_email", "link_token",
 		],
 		order_by="unit",
 	)  # fmt: skip
@@ -50,10 +50,6 @@ def registrations():
 	for r in rows:
 		unit = contacts[r.unit]
 		r.email = unit.email if unit.user else None
-		if not r.secretary_name:
-			r.update(
-				secretary_name=unit.secretary_name, secretary_mobile=unit.mobile, secretary_email=unit.email
-			)
 		r.clubs = [c for c in clubs if c.parent == r.name]
 		r.players = sum(counts.get(t.name, 0) for t in teams if t.registration == r.name)
 		r.players_needed = r.team_count * season.players_per_team
@@ -65,7 +61,7 @@ def registrations():
 def verify(name: str, fee_status: str, affidavit_status: str, note: str | None = None):
 	access.require_committee()
 	doc = frappe.get_doc("Yuva Unit Registration", name)
-	if fee_status == "Accepted" and not (doc.payment_proof and doc.upi_transaction_no):
+	if fee_status == "Accepted" and not doc.is_paid():
 		frappe.throw(_("The unit has not sent the payment yet."))
 	if affidavit_status == "Accepted" and not doc.affidavit:
 		frappe.throw(_("The unit has not sent the affidavit yet."))
@@ -100,6 +96,7 @@ def teams():
 			"status",
 			"correction_note",
 			"group_name",
+			"link_token",
 			"manager_name",
 			"manager_email",
 			"manager_mobile",

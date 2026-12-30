@@ -18,13 +18,13 @@
 			<template v-else-if="editing && d.registration !== 'open'"><p class="text-[18px]">{{ d.registration === 'soon' ? `Registration has not opened yet.${d.opens ? ` It opens on ${day(d.opens)}.` : ''}` : `Registration is closed.${d.contact ? ` Contact the committee: ${d.contact}` : ''}` }}</p></template>
 			<form v-else-if="editing" class="flex flex-1 flex-col gap-5" @submit.prevent="saveInterest">
 				<Field v-if="!d.status" v-model="unit" label="Unit" :options="units" empty="Choose your unit" :help="d.contact ? `Is your unit not here? Contact the committee: ${d.contact}` : 'Is your unit not here? Contact the committee.'" required />
-				<fieldset v-for="[who, label] in OFFICERS" :key="who" class="flex flex-col gap-3 rounded-lg border border-line p-4">
-					<legend class="wide px-1 text-[23px]">{{ label }}</legend>
-					<Field v-model="officers[`${who}_name`]" :label="`${label}'s name`" maxlength="60" placeholder="Full name" required />
-					<Field v-model="officers[`${who}_mobile`]" :label="`${label}'s phone number`" type="tel" inputmode="numeric" placeholder="10 digits" required />
-					<Field v-model="officers[`${who}_email`]" :label="`${label}'s email`" type="email" :help="who === 'secretary' ? 'After approval, the unit signs in with this email.' : ''" required />
+				<fieldset class="flex flex-col gap-3 rounded-lg border border-line p-4">
+					<legend class="wide px-1 text-[23px]">President or secretary</legend>
+					<Field v-model="person.contact_role" label="Position" :options="['President', 'Secretary']" empty="Choose" required />
+					<Field v-model="person.contact_name" label="Name" maxlength="60" placeholder="Full name" required />
+					<Field v-model="person.contact_mobile" label="Phone number" type="tel" inputmode="numeric" placeholder="10 digits" required />
+					<Field v-model="person.contact_email" label="Email" type="email" help="We send the status and the team links here. After approval, the unit signs in with this email." required />
 				</fieldset>
-				<p class="note">We email both of them a link to follow this registration, and the team links after approval.</p>
 				<fieldset v-for="(t, i) in clubs" :key="i" class="flex flex-col gap-3 rounded-lg border border-line p-4">
 					<legend class="wide px-1 text-[23px]">Team {{ i + 1 }}</legend>
 					<Field v-model="t.club_name" label="Club name" maxlength="40" required />
@@ -38,9 +38,9 @@
 				<template v-if="!d.status">
 					<section class="flex flex-col gap-3">
 						<h2>Registration fee</h2>
-						<dl class="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 rounded-lg bg-soft px-4 py-3"><dt>{{ clubs.length }} × {{ rupees(d.fee_per_team) }}</dt><dd class="text-right text-[20px] font-bold">{{ rupees(d.fee_per_team * clubs.length) }}</dd><template v-if="d.upi_id"><dt>Pay by UPI to</dt><dd class="break-all text-right font-semibold">{{ d.upi_id }}</dd></template></dl>
-						<Field v-model="utr" label="UPI transaction number" inputmode="numeric" maxlength="12" placeholder="12 digits" />
-						<FileBox v-model="papers.payment_proof" label="Payment screenshot" field="payment_proof" hold />
+						<dl class="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 rounded-lg bg-soft px-4 py-3"><dt>{{ clubs.length }} × {{ rupees(d.fee_per_team) }}</dt><dd class="text-right text-[20px] font-bold">{{ rupees(d.fee_per_team * clubs.length) }}</dd><template v-if="d.upi_id && pay.payment_mode === 'UPI'"><dt>Pay by UPI to</dt><dd class="break-all text-right font-semibold">{{ d.upi_id }}</dd></template></dl>
+						<PaymentFields v-model="pay" />
+						<FileBox v-if="pay.payment_mode === 'UPI'" v-model="papers.payment_proof" label="Payment screenshot" field="payment_proof" hold />
 					</section>
 					<section class="flex flex-col gap-3">
 						<h2>Unit committee affidavit</h2>
@@ -56,7 +56,7 @@
 			</form>
 
 			<template v-else-if="d.status === 'Approved'">
-				<p>Each team adds its own members with its link or QR code. We emailed the links to the president, the secretary and the team managers. Share each link only with that team.</p>
+				<p>Each team adds its own members with its link or QR code. We emailed the links to {{ d.person.contact_name || 'the unit' }} and the team managers. Share each link only with that team.</p>
 				<section v-for="t in d.teams" :key="t.name" class="flex flex-col gap-3 rounded-lg border-2 border-main p-4">
 					<div class="flex items-center gap-3"><ClubLogo :src="t.club_logo" :size="56" /><div class="min-w-0"><h2 class="break-words">{{ t.club_name }}</h2><p class="font-semibold" :class="t.status === 'Correction' ? 'text-bad' : 'text-main'">{{ stateOf(t) }}</p></div></div>
 					<p v-if="t.status === 'Correction'">{{ t.note }}</p>
@@ -72,13 +72,14 @@
 			</template>
 
 			<template v-else>
-				<section class="rounded-lg bg-soft p-4"><p v-if="d.officers_missing" class="mb-2 font-semibold text-bad">Add the president and the secretary. Tap Change details.</p><ul><li v-for="[who, label] in d.officers_missing ? [] : OFFICERS" :key="who" class="py-1">{{ label }}: <b>{{ d.officers[`${who}_name`] }}</b></li><li v-for="t in d.interest" :key="t.club_name" class="py-1"><b>{{ t.club_name }}</b>{{ t.manager_name ? `, manager ${t.manager_name}` : '' }}</li></ul><button v-if="d.can_change && d.registration === 'open'" class="link min-h-[44px]" @click="startEdit">Change details</button></section>
+				<section class="rounded-lg bg-soft p-4"><p v-if="d.person_missing" class="mb-2 font-semibold text-bad">Add the president or the secretary. Tap Change details.</p><ul><li v-if="!d.person_missing" class="py-1">{{ d.person.contact_role }}: <b>{{ d.person.contact_name }}</b></li><li v-for="t in d.interest" :key="t.club_name" class="py-1"><b>{{ t.club_name }}</b>{{ t.manager_name ? `, manager ${t.manager_name}` : '' }}</li></ul><button v-if="d.can_change && d.registration === 'open'" class="link min-h-[44px]" @click="startEdit">Change details</button></section>
 				<p v-if="d.registration === 'closed'" class="font-semibold text-bad">Registration is closed. Contact the committee{{ d.contact ? `: ${d.contact}` : '.' }}</p>
 				<section class="flex flex-col gap-3">
 					<div class="flex items-baseline justify-between"><h2>Registration fee</h2><b :class="d.fee_status === 'Correction' ? 'text-bad' : 'text-main'">{{ STATE[d.fee_status] }}</b></div>
-					<dl class="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 rounded-lg bg-soft px-4 py-3"><dt>{{ d.team_count }} × {{ rupees(d.fee_per_team) }}</dt><dd class="text-right text-[20px] font-bold">{{ rupees(d.fee_total) }}</dd><template v-if="d.upi_id"><dt>Pay by UPI to</dt><dd class="break-all text-right font-semibold">{{ d.upi_id }}</dd></template></dl>
-					<form v-if="d.fee_status !== 'Accepted'" class="flex items-end gap-2" @submit.prevent="saveNumber"><Field v-model="utr" class="flex-1" label="UPI transaction number" inputmode="numeric" maxlength="12" placeholder="12 digits" required /><AppButton type="submit" look="line" :disabled="!utr || utr === d.upi_transaction_no">{{ utr && utr === d.upi_transaction_no ? 'Saved' : 'Save' }}</AppButton></form>
-					<FileBox label="Payment screenshot" field="payment_proof" :url="d.payment_proof" method="unit.upload_paper" :params="key" :locked="d.fee_status === 'Accepted'" @done="set" />
+					<dl class="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 rounded-lg bg-soft px-4 py-3"><dt>{{ d.team_count }} × {{ rupees(d.fee_per_team) }}</dt><dd class="text-right text-[20px] font-bold">{{ rupees(d.fee_total) }}</dd><template v-if="d.upi_id && pay.payment_mode === 'UPI'"><dt>Pay by UPI to</dt><dd class="break-all text-right font-semibold">{{ d.upi_id }}</dd></template></dl>
+					<form v-if="d.fee_status !== 'Accepted'" class="flex flex-col gap-3" @submit.prevent="savePayment"><PaymentFields v-model="pay" required /><AppButton type="submit" look="line" :disabled="paySaved">{{ paySaved ? 'Saved' : 'Save payment' }}</AppButton></form>
+					<p v-else-if="d.payment_mode === 'Cash'">Cash given to <b>{{ d.cash_given_to }}</b>.</p>
+					<FileBox v-if="pay.payment_mode === 'UPI'" label="Payment screenshot" field="payment_proof" :url="d.payment_proof" method="unit.upload_paper" :params="key" :locked="d.fee_status === 'Accepted'" @done="set" />
 				</section>
 				<section class="flex flex-col gap-3">
 					<div class="flex items-baseline justify-between"><h2>Unit committee affidavit</h2><b :class="d.affidavit_status === 'Correction' ? 'text-bad' : 'text-main'">{{ STATE[d.affidavit_status] }}</b></div>
@@ -86,9 +87,9 @@
 					<a v-if="d.affidavit_format" :href="d.affidavit_format" class="link" download>Download affidavit format</a>
 					<FileBox label="Signed affidavit" field="affidavit" :url="d.affidavit" method="unit.upload_paper" :params="key" :locked="d.affidavit_status === 'Accepted'" @done="set" />
 				</section>
-				<p v-if="d.status === 'Checking'" class="rounded-lg bg-soft p-4">Everything is sent. We will email the president and the secretary when it is checked. Then the unit gets its login, and each team its link and QR code.</p>
-				<p v-else-if="d.status === 'Interest'" class="note">The committee starts checking when all three are here: the transaction number, the screenshot and the affidavit.</p>
-				<p v-if="token" class="note">We emailed the link of this page to the president and the secretary. Open it again to see the status. Do not share it.</p>
+				<p v-if="d.status === 'Checking'" class="rounded-lg bg-soft p-4">Everything is sent. We will email you when it is checked. Then the unit gets its login, and each team its link and QR code.</p>
+				<p v-else-if="d.status === 'Interest'" class="note">The committee starts checking when the payment details and the affidavit are here.</p>
+				<p v-if="token" class="note">We emailed the link of this page to {{ d.person.contact_email }}. Open it again to see the status. Do not share it.</p>
 			</template>
 		</template>
 	</PhonePage>
@@ -103,27 +104,36 @@ import AppButton from '@/components/AppButton.vue'
 import ClubLogo from '@/components/ClubLogo.vue'
 import Field from '@/components/Field.vue'
 import FileBox from '@/components/FileBox.vue'
+import PaymentFields from '@/components/PaymentFields.vue'
 import PhonePage from '@/components/PhonePage.vue'
 import TeamLink from '@/components/TeamLink.vue'
 
 const props = defineProps({ fresh: Boolean, token: String })
 const router = useRouter()
 const EMPTY = { club_name: '', manager_name: '', manager_mobile: '', manager_email: '' }
-const OFFICERS = [['president', 'President'], ['secretary', 'Secretary']]
 const HEAD = { Interest: 'Add what is missing', Checking: 'We are checking your papers', Correction: 'One thing to correct', Approved: 'Your unit is approved' }
 const STATE = { Pending: '', Accepted: 'Accepted', Correction: 'Correct this' }
 const d = ref(null)
 const unit = ref('')
-const utr = ref('')
+const pay = ref({ payment_mode: 'UPI', upi_transaction_no: '', cash_given_to: '' })
 const error = ref('')
 const problem = ref('')
 const busy = ref(false)
 const change = ref(false)
 const clubs = ref([{ ...EMPTY }])
-const officers = reactive({})
+const person = reactive({ contact_role: '', contact_name: '', contact_mobile: '', contact_email: '' })
 const manager = ref(null)
 const papers = reactive({ payment_proof: null, affidavit: null })
-const missing = computed(() => [!utr.value && 'transaction number', !papers.payment_proof && 'payment screenshot', !papers.affidavit && 'signed affidavit'].filter(Boolean))
+const missing = computed(() =>
+	[
+		...(pay.value.payment_mode === 'Cash' ? [!pay.value.cash_given_to && 'who received the cash'] : [!pay.value.upi_transaction_no && 'transaction number', !papers.payment_proof && 'payment screenshot']),
+		!papers.affidavit && 'signed affidavit',
+	].filter(Boolean),
+)
+const paySaved = computed(() => {
+	const { payment_mode: mode, upi_transaction_no: utr, cash_given_to: cash } = pay.value
+	return mode === (d.value.payment_mode || 'UPI') && (mode === 'Cash' ? !!cash && cash === d.value.cash_given_to : !!utr && utr === d.value.upi_transaction_no)
+})
 const key = computed(() => (props.token ? { token: props.token } : {}))
 const units = computed(() => d.value.units.map((u) => ({ value: u.name, label: u.sent ? `${u.name} (already sent)` : u.name, disabled: u.sent })))
 const hasManager = (t) => !!(t.manager_name || t.manager_mobile || t.manager_email)
@@ -137,10 +147,11 @@ const bar = computed(() => {
 })
 const stateOf = (t) =>
 	({ Draft: `${t.ready} of ${d.value.players_per_team} members ready`, Correction: 'Correction needed', Submitted: 'Submitted, IDs are being checked', Confirmed: t.group ? `Confirmed, Group ${t.group}` : 'Confirmed' })[t.status]
+const fill = (to, from) => Object.keys(to).forEach((k) => (to[k] = from?.[k] || ''))
 function set(value) {
 	d.value = value
-	Object.assign(officers, value.officers || {})
-	utr.value ||= value.upi_transaction_no || ''
+	fill(person, value.person)
+	if (value.status) pay.value = { payment_mode: value.payment_mode || 'UPI', upi_transaction_no: value.upi_transaction_no || pay.value.upi_transaction_no, cash_given_to: value.cash_given_to || pay.value.cash_given_to }
 }
 // The open form becomes the private page after sending, without loading the page again.
 watch(
@@ -157,7 +168,7 @@ watch(
 	{ immediate: true },
 )
 function startEdit() {
-	Object.assign(officers, d.value.officers)
+	fill(person, d.value.person)
 	clubs.value = d.value.interest.map((t) => ({ ...t }))
 	change.value = true
 }
@@ -165,9 +176,9 @@ async function saveInterest() {
 	busy.value = true
 	problem.value = ''
 	try {
-		if (d.value.status) set(await post('unit.show_interest', { teams: clubs.value, officers, ...key.value }))
+		if (d.value.status) set(await post('unit.show_interest', { teams: clubs.value, person, ...key.value }))
 		else {
-			const { token } = await send('unit.send_interest', { unit: unit.value, teams: JSON.stringify(clubs.value), officers: JSON.stringify(officers), upi_transaction_no: utr.value }, papers)
+			const { token } = await send('unit.send_interest', { unit: unit.value, teams: JSON.stringify(clubs.value), person: JSON.stringify(person), ...pay.value }, { ...papers, payment_proof: pay.value.payment_mode === 'UPI' ? papers.payment_proof : null })
 			await router.replace(`/register/${token}`)
 		}
 		change.value = false
@@ -177,8 +188,8 @@ async function saveInterest() {
 	}
 	busy.value = false
 }
-async function saveNumber() {
-	const out = await run('unit.save_payment', { upi_transaction_no: utr.value, ...key.value }, 'Number saved')
+async function savePayment() {
+	const out = await run('unit.save_payment', { ...pay.value, ...key.value }, 'Payment saved')
 	if (out) set(out)
 }
 const edit = (t) => (manager.value = { team: t.name, manager_name: t.manager_name, manager_mobile: t.manager_mobile, manager_email: t.manager_email })
@@ -192,10 +203,10 @@ async function saveManager() {
 	busy.value = false
 }
 async function emailLink(t) {
-	if (await run('unit.email_link', { team: t.name })) toast.success(t.manager_email ? `Sent to ${t.manager_email}` : 'Sent to the president and the secretary')
+	if (await run('unit.email_link', { team: t.name })) toast.success(t.manager_email ? `Sent to ${t.manager_email}` : 'Sent to the unit')
 }
 async function renew(t) {
-	if (!(await confirm({ title: 'Make a new link?', message: 'The old link and QR code stop working at once. Members already added stay. We email the new link to the manager, or to the president and the secretary if there is no manager.', confirmLabel: 'Make new link', theme: 'red' }))) return
+	if (!(await confirm({ title: 'Make a new link?', message: 'The old link and QR code stop working at once. Members already added stay. We email the new link to the manager, or to the unit if there is no manager.', confirmLabel: 'Make new link', theme: 'red' }))) return
 	const out = await run('unit.new_link', { team: t.name }, 'New link ready')
 	if (out) set(out)
 }

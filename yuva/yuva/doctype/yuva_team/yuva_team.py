@@ -30,9 +30,9 @@ class YuvaTeam(Document):
 		self.link_token = frappe.generate_hash(length=40)
 
 	def send_link(self):
-		"""To the manager. A team without one gets its link through the unit, president and secretary."""
+		"""To the manager. A team without one gets its link through the unit and its contact person."""
 		if not self.manager_email:
-			mail.to_officers(
+			mail.to_contact(
 				frappe.get_doc("Yuva Unit Registration", self.registration),
 				_("{0}: add your team members").format(self.team_name),
 				[

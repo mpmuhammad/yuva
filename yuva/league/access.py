@@ -11,6 +11,16 @@ def is_committee(user=None):
 	return COMMITTEE in roles or "System Manager" in roles
 
 
+def is_manager():
+	"""A System Manager can also work for a unit or a team, and after the last date."""
+	return "System Manager" in frappe.get_roles()
+
+
+def registration_state(season):
+	"""For a System Manager registration stays open until the draw."""
+	return "open" if is_manager() and not season.draw_confirmed else season.registration_state()
+
+
 def require_committee():
 	if not is_committee():
 		frappe.throw(_("Only the match committee can do this."), frappe.PermissionError)

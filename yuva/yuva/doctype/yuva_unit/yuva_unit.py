@@ -25,12 +25,12 @@ class YuvaUnit(Document):
 		self.user = access.ensure_user(self.email, self.secretary_name or self.unit_name, access.UNIT)
 
 	def give_login(self, registration):
-		"""A unit needs no login to show interest. It gets one from the secretary's email, on approval."""
-		if registration.secretary_email:
-			self.secretary_name = registration.secretary_name
-			self.mobile = registration.secretary_mobile
-			self.email = registration.secretary_email
+		"""A unit needs no login to show interest. It gets one from the contact person's email, on approval."""
+		if registration.contact_email:
+			self.secretary_name = registration.contact_name
+			self.mobile = registration.contact_mobile
+			self.email = registration.contact_email
 		if not self.email:
-			frappe.throw(_("The secretary's email is missing. Ask the unit to add it first."))
+			frappe.throw(_("The contact person's email is missing. Ask the unit to add it first."))
 		self.make_user()
 		self.save(ignore_permissions=True)

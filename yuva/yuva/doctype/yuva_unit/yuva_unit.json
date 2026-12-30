@@ -39,7 +39,7 @@
   {
    "fieldname": "secretary_name",
    "fieldtype": "Data",
-   "label": "Secretary's name",
+   "label": "Contact person",
    "length": 60
   },
   {
@@ -68,7 +68,7 @@
  "index_web_pages_for_search": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-30 17:40:00.000000",
+ "modified": "2026-12-31 00:10:00.000000",
  "modified_by": "Administrator",
  "module": "Yuva",
  "name": "Yuva Unit",

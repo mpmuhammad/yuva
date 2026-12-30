@@ -31,9 +31,9 @@ bench build --app yuva
 
 ## How a season runs
 
-1. A unit opens the form, chooses its name and shows interest, without a login: the president and secretary, the club name of each team and its manager if there is one, the payment details with a screenshot, and the signed affidavit.
-2. The president and secretary get a private link by email. With it they see the status, add papers that were not ready, or correct something. The committee is told when everything is here.
-3. The committee accepts both, or sends them back with a note. Accepting makes the unit's login from the secretary's email, and a registration link and QR code for each team, and emails every link to the unit, the president and the secretary, and to each manager their own team's link.
+1. A unit opens the form, chooses its name and shows interest, without a login: the president or the secretary, the club name of each team and its manager if there is one, the payment by UPI with a screenshot or in cash with the name of the person who received it, and the signed affidavit.
+2. The contact person gets a private link by email. With it the unit can see the status, add papers that were not ready, or correct something. The committee is told when everything is here.
+3. The committee accepts both, or sends them back with a note. Accepting makes the unit's login from the contact person's email, and a registration link and QR code for each team, and emails every link to the contact person, and to each manager their own team's link.
 4. Whoever opens a team's link or scans its QR code adds that team's members, and submits the team. The committee checks the IDs and confirms.
 5. The committee draws the groups and confirms them. This makes all matches, including the knockout.
 6. Scorers enter goals and cards. The public pages refresh every 10 seconds.
@@ -41,6 +41,7 @@ bench build --app yuva
 
 ## Rules worth knowing
 
+- A System Manager can do everything the committee and the scorers do. Signed in, a System Manager can also fill in the form or a team page for a unit after the last date or after a team is submitted.
 - A team link opens one team only. It never shows saved dates of birth, phone numbers, ID numbers or files.
 - Member photos and club logos can be any size. They are made smaller before they are stored. Club logos are public, member photos are private.
 - The unit can make a new link at any time. The old link and QR code stop working at once.

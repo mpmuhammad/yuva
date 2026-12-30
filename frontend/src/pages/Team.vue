@@ -14,8 +14,8 @@
 				</component>
 			</div>
 			<p v-if="open && t.last_date" class="note">Finish before the end of {{ day(t.last_date) }}.</p>
-			<AppButton v-if="open" class="mt-auto w-full" :disabled="ready < t.size || !captain" :loading="busy" @click="submit">{{ ready < t.size ? `Submit opens at ${t.size} members` : !captain ? 'Mark a captain to submit' : `Submit ${t.club_name}` }}</AppButton>
-			<p v-else class="note">To change a member, contact the committee{{ t.contact ? `: ${t.contact}` : '' }}.</p>
+			<AppButton v-if="t.can_submit" class="mt-auto w-full" :disabled="ready < t.size || !captain" :loading="busy" @click="submit">{{ ready < t.size ? `Submit opens at ${t.size} members` : !captain ? 'Mark a captain to submit' : `Submit ${t.club_name}` }}</AppButton>
+			<p v-else-if="!open" class="note">To change a member, contact the committee{{ t.contact ? `: ${t.contact}` : '' }}.</p>
 		</template>
 	</PhonePage>
 </template>
@@ -34,10 +34,10 @@ const MISSING = { position: 'Position missing', jersey_size: 'Size missing', pho
 const t = ref(null)
 const error = ref('')
 const busy = ref(false)
-const open = computed(() => t.value && ['Draft', 'Correction'].includes(t.value.status) && t.value.registration === 'open')
+const open = computed(() => t.value?.can_edit)
 const bar = computed(() => {
 	if (!t.value) return ''
-	if (open.value) return 'Add the team members'
+	if (t.value.can_submit) return 'Add the team members'
 	if (['Draft', 'Correction'].includes(t.value.status)) return 'Registration is closed'
 	return t.value.status === 'Submitted' ? 'Submitted. The committee is checking the IDs.' : `Confirmed by the committee${t.value.group ? `, Group ${t.value.group}` : ''}`
 })
