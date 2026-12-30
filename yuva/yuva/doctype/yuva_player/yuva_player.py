@@ -18,6 +18,15 @@ ID_RULES = {
 }
 
 
+PAPERS = ("photo", "id_proof", "consent")
+NEEDED = ("position", "jersey_size", *PAPERS)
+
+
+def missing(player, needed=NEEDED):
+	"""What a member still needs before the team can be submitted."""
+	return [f for f in needed if not player.get(f)]
+
+
 def plain(name):
 	return re.sub(r"[^\w]", "", (name or "").casefold())
 
@@ -63,4 +72,7 @@ class YuvaPlayer(Document):
 				frappe.throw(_("This player is already registered this season."))
 
 	def on_update(self):
+		if self.is_captain:
+			others = {"team": self.team, "is_captain": 1, "name": ["!=", self.name]}
+			frappe.db.set_value("Yuva Player", others, "is_captain", 0)
 		public_cache.clear()

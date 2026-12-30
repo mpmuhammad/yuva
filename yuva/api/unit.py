@@ -4,6 +4,7 @@ import frappe
 from frappe import _
 
 from yuva.league import access, checks, files
+from yuva.yuva.doctype.yuva_player.yuva_player import missing
 
 TEAM_FIELDS = ("club_name", "manager_name", "manager_email", "manager_mobile")
 
@@ -62,7 +63,7 @@ def mine():
 
 def team_out(team):
 	players = team.players()
-	ready = sum(1 for p in players if p.photo and p.id_proof and p.consent)
+	ready = sum(1 for p in players if not missing(p))
 	return {
 		"name": team.name,
 		"club_name": team.team_name,

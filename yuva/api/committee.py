@@ -92,7 +92,7 @@ def teams():
 	players = frappe.get_all(
 		"Yuva Player",
 		filters={"season": season.name},
-		fields=["name", "team", "jersey_no", "full_name", "date_of_birth", "mobile", "id_type", "id_number", "photo", "id_proof"],
+		fields=["name", "team", "jersey_no", "full_name", "position", "jersey_size", "is_captain", "date_of_birth", "mobile", "id_type", "id_number", "photo", "id_proof"],
 		order_by="jersey_no",
 	)  # fmt: skip
 	for t in rows:

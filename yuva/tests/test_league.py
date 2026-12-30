@@ -121,7 +121,7 @@ class TestLeague(IntegrationTestCase):
 			name = frappe.db.get_value("Yuva Team", {"link_token": token})
 			for j in range(1, 4):
 				self.n += 1
-				team.save_member(token, j, self.player())
+				team.save_member(token, j, self.player(is_captain=j == 1))
 				p = frappe.get_doc("Yuva Player", {"team": name, "jersey_no": j})
 				files.save(p, "photo", "p.jpg", jpg(self.n))
 				files.save(p, "id_proof", "i.pdf", pdf(self.n))
@@ -141,6 +141,8 @@ class TestLeague(IntegrationTestCase):
 				mobile="9847012345",
 				id_type="Voter ID",
 				id_number=f"ABC{self.n:07d}",
+				position="Defender",
+				jersey_size="M",
 				consent=1,
 			)
 			| kw
@@ -314,6 +316,40 @@ class TestLeague(IntegrationTestCase):
 		self.assertEqual((saved.mobile, saved.id_number), ("9847012345", "ABC0000007"))
 		with self.assertRaises(frappe.ValidationError):
 			team.save_member(token, 1, {"id_type": "Aadhaar", "consent": 1})
+
+	def test_position_size_and_captain(self):
+		email = self.approve(1)
+		token = self.tokens(email)[0]
+		name = frappe.db.get_value("Yuva Team", {"link_token": token})
+		self.as_user("Guest")
+		with self.assertRaises(frappe.ValidationError):
+			team.save_member(token, 1, self.player(position="Coach"))
+		with self.assertRaises(frappe.ValidationError):
+			team.save_member(token, 1, self.player(jersey_size="Huge"))
+		for j in range(1, 4):
+			self.n += 1
+			out = team.save_member(token, j, self.player(position=None if j == 3 else "Forward"))
+			p = frappe.get_doc("Yuva Player", {"team": name, "jersey_no": j})
+			files.save(p, "photo", "p.jpg", jpg(self.n))
+			files.save(p, "id_proof", "i.pdf", pdf(self.n))
+			p.save(ignore_permissions=True)
+		self.assertIn("position", out["members"][2]["missing"])
+		with self.assertRaisesRegex(frappe.ValidationError, "2 are ready"):
+			team.submit(token)
+		team.save_member(token, 3, {"position": "Goalkeeper", "consent": 1})
+		with self.assertRaisesRegex(frappe.ValidationError, "captain"):
+			team.submit(token)
+		# A new captain replaces the old one, and saving without the tick box changes nothing.
+		team.save_member(token, 1, {"is_captain": 1, "consent": 1})
+		out = team.save_member(token, 2, {"is_captain": 1, "consent": 1})
+		self.assertEqual([m["is_captain"] for m in out["members"]], [False, True, False])
+		out = team.save_member(token, 2, {"consent": 1})
+		self.assertTrue(out["members"][1]["is_captain"])
+		self.assertEqual(team.submit(token)["status"], "Submitted")
+		# A team submitted before these details existed can still be confirmed.
+		frappe.db.set_value("Yuva Player", {"team": name}, {"position": None, "is_captain": 0})
+		self.as_user(self.committee)
+		committee.review_team(name, "Confirmed")
 
 	def test_new_link_stops_the_old_one(self):
 		email = self.approve(1)

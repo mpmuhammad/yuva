@@ -42,7 +42,8 @@ bench build --app yuva
 - Member photos and club logos can be any size. They are made smaller before they are stored. Club logos are public, member photos are private.
 - The unit can make a new link at any time. The old link and QR code stop working at once.
 - Aadhaar: only the last 4 digits are stored. Payment proofs, affidavits, photos and IDs are private files.
-- The public pages return player names and player numbers, and nothing else about a player.
+- Each member has a position and a jersey size, and each team has one captain. A team cannot be submitted without them.
+- The public pages return player names, numbers, positions and the captain, and nothing else about a player.
 - A finished match can be corrected only by the committee, and not if it changes a knockout match that has started.
 - Teams that are level on everything wait for the committee to draw lots.
 

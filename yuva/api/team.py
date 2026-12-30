@@ -9,8 +9,9 @@ from frappe.rate_limiter import rate_limit
 
 from yuva.api.unit import check_open
 from yuva.league import access, files
+from yuva.yuva.doctype.yuva_player.yuva_player import NEEDED, missing
 
-FIELDS = ("full_name", "date_of_birth", "mobile", "id_type", "id_number")
+FIELDS = ("full_name", "date_of_birth", "mobile", "id_type", "id_number", "position", "jersey_size")
 
 
 def find(token):
@@ -39,7 +40,7 @@ def out(team):
 	for p in frappe.get_all(
 		"Yuva Player",
 		filters={"team": team.name},
-		fields=["jersey_no", "full_name", "mobile", "id_type", "photo", "id_proof", "consent"],
+		fields=["jersey_no", "full_name", "mobile", "id_type", "is_captain", *NEEDED],
 		order_by="jersey_no",
 	):
 		members.append(
@@ -48,10 +49,13 @@ def out(team):
 				"full_name": p.full_name,
 				"mobile_end": p.mobile[-2:],
 				"id_type": p.id_type,
+				"position": p.position,
+				"jersey_size": p.jersey_size,
+				"is_captain": bool(p.is_captain),
 				"photo": bool(p.photo),
 				"id_proof": bool(p.id_proof),
 				"consent": bool(p.consent),
-				"missing": [k for k in ("photo", "id_proof", "consent") if not p[k]],
+				"missing": missing(p),
 			}
 		)
 	return {
@@ -92,6 +96,8 @@ def save_member(token: str, no: int, values: dict):
 		frappe.throw(_("Enter the number of the new ID."))
 	doc.update(new)
 	doc.consent = int(bool(values.get("consent")))
+	if "is_captain" in values:
+		doc.is_captain = int(bool(values["is_captain"]))
 	doc.save(ignore_permissions=True)
 	return out(team)
 

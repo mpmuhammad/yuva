@@ -7,6 +7,7 @@ from frappe.model.document import Document
 from frappe.utils import get_url
 
 from yuva.league import checks, mail, public_cache
+from yuva.yuva.doctype.yuva_player.yuva_player import NEEDED, PAPERS, missing
 
 
 class YuvaTeam(Document):
@@ -46,7 +47,7 @@ class YuvaTeam(Document):
 		return frappe.get_all(
 			"Yuva Player",
 			filters={"team": self.name},
-			fields=["name", "jersey_no", "full_name", "photo", "id_proof", "consent"],
+			fields=["name", "jersey_no", "full_name", "is_captain", *NEEDED],
 			order_by="jersey_no",
 		)
 
@@ -58,9 +59,15 @@ class YuvaTeam(Document):
 		):
 			frappe.throw(_("Another team already has the name {0}.").format(self.team_name))
 		need = frappe.db.get_value("Yuva Season", self.season, "players_per_team")
-		ready = sum(1 for p in self.players() if p.photo and p.id_proof and p.consent)
-		if ready != need or len(self.players()) != need:
+		players = self.players()
+		# Position, size and captain are asked for when a team submits. A team submitted before
+		# these were added can still be confirmed.
+		submitting = self.status == "Submitted" and self.has_value_changed("status")
+		ready = sum(1 for p in players if not missing(p, NEEDED if submitting else PAPERS))
+		if ready != need or len(players) != need:
 			frappe.throw(_("The team needs {0} complete members. {1} are ready.").format(need, ready))
+		if submitting and not any(p.is_captain for p in players):
+			frappe.throw(_("Choose the captain first. Open that member and tick Captain."))
 
 	def on_update(self):
 		public_cache.clear()
