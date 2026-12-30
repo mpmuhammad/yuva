@@ -6,7 +6,6 @@ import re
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import get_url
 
 from yuva.league import checks, mail
 
@@ -22,7 +21,7 @@ class YuvaUnitRegistration(Document):
 		self.set_status()
 
 	def link(self):
-		return get_url(f"/league/register/{self.link_token}")
+		return mail.page_url(f"/register/{self.link_token}")
 
 	def check_login_email(self):
 		"""The secretary's email becomes the login of the unit, so two units cannot share one."""

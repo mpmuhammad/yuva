@@ -4,6 +4,8 @@ from frappe.utils import escape_html, get_url
 
 from yuva.league.access import COMMITTEE
 
+HOME = "/yuva-champions-league"
+
 
 def committee_emails():
 	users = frappe.get_all("Has Role", filters={"role": COMMITTEE, "parenttype": "User"}, pluck="parent")
@@ -35,9 +37,14 @@ def send(recipients, subject, paragraphs, button=None, link=None, more=()):
 		frappe.clear_last_message()
 
 
-def login_url(to):
-	"""Frappe's own login page. After it, the person continues to `to`."""
-	return get_url(f"/login?redirect-to={to}")
+def page_url(path):
+	"""The full address of a page of the app, such as `/register`."""
+	return get_url(HOME + path)
+
+
+def login_url(path):
+	"""Frappe's own login page. After it, the person continues to this page of the app."""
+	return get_url(f"/login?redirect-to={HOME}{path}")
 
 
 def first_time(email):
@@ -55,7 +62,7 @@ def to_unit(unit, subject, paragraphs, button=None):
 		subject,
 		[_("Hello {0},").format(unit.secretary_name or unit.name), *paragraphs],
 		button or _("Open your unit page"),
-		login_url("/league/unit"),
+		login_url("/unit"),
 	)
 
 
@@ -69,7 +76,7 @@ def to_officers(registration, subject, paragraphs, buttons):
 	if unit.email and unit.user and unit.enabled:
 		people[unit.email] = unit.secretary_name or unit.name
 		if registration.status == "Approved":
-			buttons = [*buttons, (_("Open your unit page"), login_url("/league/unit"))]
+			buttons = [*buttons, (_("Open your unit page"), login_url("/unit"))]
 			paragraphs = [*paragraphs, _("The unit page needs a login."), first_time(unit.email)]
 	for who in ("secretary", "president"):
 		if registration.get(f"{who}_email"):
@@ -91,5 +98,5 @@ def to_manager(team, subject, paragraphs, button):
 	)
 
 
-def to_committee(subject, paragraphs, path="/league/committee"):
+def to_committee(subject, paragraphs, path="/committee"):
 	send(committee_emails(), subject, paragraphs, _("Open the committee page"), login_url(path))

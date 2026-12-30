@@ -6,11 +6,11 @@ import frappeui from 'frappe-ui/vite'
 export default defineConfig({
 	plugins: [
 		frappeui({
-			frontendRoute: '/league',
+			frontendRoute: '/yuva-champions-league',
 			buildConfig: {
 				outDir: '../yuva/public/frontend',
 				baseUrl: '/assets/yuva/frontend/',
-				indexHtmlPath: '../yuva/www/league.html',
+				indexHtmlPath: '../yuva/www/yuva-champions-league.html',
 			},
 		}),
 		vue(),

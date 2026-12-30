@@ -19,7 +19,7 @@
 
 <script setup>
 import { nextTick, onMounted, ref } from 'vue'
-import { app, get, message, run } from '@/api'
+import { app, get, HOME, message, run } from '@/api'
 import AppButton from '@/components/AppButton.vue'
 import Field from '@/components/Field.vue'
 import TeamLink from '@/components/TeamLink.vue'
@@ -29,7 +29,7 @@ const error = ref('')
 const busy = ref(false)
 const f = ref(null)
 const form = ref(null)
-const link = `${window.location.origin}/league/register`
+const link = `${window.location.origin}${HOME}/register`
 onMounted(() => get('committee.units').then((x) => (rows.value = x)).catch((e) => (error.value = message(e))))
 async function edit(u) {
 	f.value = u ? { name: u.name, user: u.user, unit_name: u.unit_name, secretary_name: u.secretary_name || '', email: u.email || '', mobile: u.mobile || '', enabled: u.enabled } : { name: null, unit_name: '', secretary_name: '', email: '', mobile: '', enabled: 1 }

@@ -43,7 +43,10 @@ export const upload = (method, file, params) => send(method, params, { file })
 
 export const app = reactive({ season: null, me: { user: null }, ready: false })
 
-export const login = (to) => window.location.assign(`/login?redirect-to=${encodeURIComponent(`/league${to}`)}`)
+/** The address of the app. The same one is in vite.config.js, hooks.py and league/mail.py. */
+export const HOME = '/yuva-champions-league'
+
+export const login = (to) => window.location.assign(`/login?redirect-to=${encodeURIComponent(HOME + to)}`)
 
 let starting
 export const start = () => (starting ||= load())
@@ -63,7 +66,7 @@ export function applySeason() {
 
 export async function signOut() {
 	await frappeRequest({ url: 'logout', method: 'POST' }).catch(() => {})
-	window.location.href = '/league'
+	window.location.href = HOME
 }
 
 const MONTHS = 'January February March April May June July August September October November December'.split(' ')
