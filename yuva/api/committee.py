@@ -396,7 +396,7 @@ def add_scorer(full_name: str, email: str):
 				mail.first_time(email),
 			],
 			_("Open the score page"),
-			mail.login_url("/league/score"),
+			mail.login_url("/score"),
 		)
 	return people()
 

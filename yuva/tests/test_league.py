@@ -4,6 +4,7 @@ from unittest.mock import patch
 import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, today
+from frappe.website.path_resolver import resolve_redirect
 from frappe.website.utils import get_role_home_page_via_hooks
 from PIL import Image
 from pypdf import PdfWriter
@@ -317,21 +318,27 @@ class TestLeague(IntegrationTestCase):
 			key = self.send(1, clubs)
 			self.assertEqual(set(sent), everyone)
 			for who in everyone:
-				self.assertIn(f"/league/register/{key}", sent[who][0])
+				self.assertIn(f"/yuva-champions-league/register/{key}", sent[who][0])
 				self.assertNotIn("/login", sent[who][0])
 			name = self.papers(email, "123456789012")
 			self.as_user(self.committee)
 			sent.clear()
 			committee.verify(name, "Accepted", "Correction", "Signature is missing")
 			self.assertEqual(set(sent), everyone)
-			self.assertIn(f"/league/register/{key}", sent[email][0])
+			self.assertIn(f"/yuva-champions-league/register/{key}", sent[email][0])
 			sent.clear()
 			committee.verify(name, "Accepted", "Accepted")
 			one, two = self.tokens(email)
 			self.assertEqual(set(sent), everyone | {"yuva-manager1a@example.com"})
 			for who in everyone:
 				self.assertEqual(len(sent[who]), 1)
-				for part in (one, two, "/login?redirect-to=/league/unit", email, "Forgot password?"):
+				for part in (
+					one,
+					two,
+					"/login?redirect-to=/yuva-champions-league/unit",
+					email,
+					"Forgot password?",
+				):
 					self.assertIn(part, sent[who][0].replace("&quot;", '"'))
 			self.assertIn(one, sent["yuva-manager1a@example.com"][0])
 			self.assertNotIn(two, sent["yuva-manager1a@example.com"][0])
@@ -801,6 +808,16 @@ class TestLeague(IntegrationTestCase):
 		self.assertEqual(access.active_season().players_per_team, 3)
 		self.assertEqual(frappe.db.count("Yuva Season", {"is_active": 1}), 1)
 
+	def test_old_addresses_still_work(self):
+		"""Links, QR codes and emails with the first address open the same page at the new one."""
+		for old in ("league", "league/team/abc", "league/register/abc", "league/committee/units"):
+			with self.assertRaises(frappe.Redirect):
+				resolve_redirect(old)
+			self.assertEqual(
+				frappe.flags.redirect_location, "/" + old.replace("league", "yuva-champions-league", 1)
+			)
+		resolve_redirect("yuva-champions-league/unit")
+
 	def test_emails_open_the_login_page(self):
 		self.as_user(self.committee)
 		with self.assertRaises(frappe.ValidationError):
@@ -808,9 +825,9 @@ class TestLeague(IntegrationTestCase):
 		self.approve(1)
 		self.as_user(self.committee)
 		committee.invite_unit("T Unit 1")
-		self.assertTrue(mail.login_url("/league/unit").endswith("/login?redirect-to=/league/unit"))
+		self.assertTrue(mail.login_url("/unit").endswith("/login?redirect-to=/yuva-champions-league/unit"))
 		self.as_user("yuva-unit1@example.com")
 		self.assertTrue(auth.me()["unit"])
-		self.assertEqual(get_role_home_page_via_hooks(), "league/start")
+		self.assertEqual(get_role_home_page_via_hooks(), "yuva-champions-league/start")
 		self.as_user("Guest")
 		self.assertIsNone(auth.me()["user"])

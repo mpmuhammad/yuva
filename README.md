@@ -5,12 +5,14 @@ Built for Frappe v16 with Vue 3 and [Frappe UI](https://ui.frappe.io).
 
 | Who | Page | How they sign in |
 | --- | --- | --- |
-| Public | `/league` | No sign-in |
-| Unit, showing interest | `/league/register` | No sign-in |
-| Unit, after approval | `/league/unit` | Frappe login page, `/login` |
-| Team | `/league/team/<key>` | The team's own link or QR code, no sign-in |
-| Scorer | `/league/score` | Frappe login page, `/login` |
-| Match committee | `/league/committee` | Frappe login page, `/login` |
+| Public | `/yuva-champions-league` | No sign-in |
+| Unit, showing interest | `/yuva-champions-league/register` | No sign-in |
+| Unit, after approval | `/yuva-champions-league/unit` | Frappe login page, `/login` |
+| Team | `/yuva-champions-league/team/<key>` | The team's own link or QR code, no sign-in |
+| Scorer | `/yuva-champions-league/score` | Frappe login page, `/login` |
+| Match committee | `/yuva-champions-league/committee` | Frappe login page, `/login` |
+
+Old addresses under `/league` still work. They open the same page under `/yuva-champions-league`.
 
 ## Install
 
@@ -24,7 +26,7 @@ bench build --app yuva
 
 1. Set up an outgoing **Email Account** in Desk and make it the default. Without it nobody can set a password.
 2. Give the committee members the role **Match Committee**.
-3. Open `/league/committee/settings` and make the first season.
+3. Open `/yuva-champions-league/committee/settings` and make the first season.
 4. Open **Units** and add the name of each unit. Share the registration form link or QR code shown there.
 
 ## How a season runs

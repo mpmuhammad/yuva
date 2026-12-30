@@ -59,7 +59,7 @@ yuva/public/app_builds
 
 # Built by `bench build`
 yuva/public/frontend
-yuva/www/league.html
+yuva/www/yuva-champions-league.html
 
 # Local Redis data
 *.rdb

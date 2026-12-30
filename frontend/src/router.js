@@ -1,10 +1,10 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { app, login, start } from '@/api'
+import { app, HOME, login, start } from '@/api'
 
 const committee = (name) => () => import(`./pages/committee/${name}.vue`)
 
 const router = createRouter({
-	history: createWebHistory('/league'),
+	history: createWebHistory(HOME),
 	scrollBehavior: (_to, _from, saved) => saved || { top: 0 },
 	routes: [
 		{ path: '/', component: () => import('./pages/Live.vue') },

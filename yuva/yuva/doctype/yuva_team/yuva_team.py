@@ -4,7 +4,6 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import get_url
 
 from yuva.league import checks, mail, public_cache
 from yuva.yuva.doctype.yuva_player.yuva_player import NEEDED, PAPERS, missing
@@ -24,7 +23,7 @@ class YuvaTeam(Document):
 				frappe.throw(_("The draw is confirmed, so the teams cannot change now."))
 
 	def link(self):
-		return get_url(f"/league/team/{self.link_token}")
+		return mail.page_url(f"/team/{self.link_token}")
 
 	def new_link(self):
 		"""Replace the link. The old link and its QR code stop working at once."""
@@ -91,7 +90,7 @@ class YuvaTeam(Document):
 			mail.to_committee(
 				_("{0}: member IDs to check").format(self.team_name),
 				[_("{0} of {1} is submitted.").format(self.team_name, self.unit)],
-				"/league/committee/teams",
+				"/committee/teams",
 			)
 		elif self.status == "Confirmed":
 			text = [_("The committee checked the member IDs. {0} is in the draw.").format(self.team_name)]

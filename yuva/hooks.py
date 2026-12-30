@@ -283,21 +283,25 @@ app_license = "mit"
 after_install = "yuva.install.after_install"
 after_migrate = "yuva.install.make_roles"
 
-# The Vue app in /frontend answers every address under /league
-website_route_rules = [{"from_route": "/league/<path:app_path>", "to_route": "league"}]
+# The Vue app in /frontend answers every address under /yuva-champions-league
+website_route_rules = [
+	{"from_route": "/yuva-champions-league/<path:app_path>", "to_route": "yuva-champions-league"}
+]
+# The first address. Links, QR codes and emails that were already sent still use it.
+website_redirects = [{"source": r"/league(/.*)?", "target": r"/yuva-champions-league\1"}]
 
 add_to_apps_screen = [
 	{
 		"name": "yuva",
 		"logo": "/assets/yuva/images/logo.png",
 		"title": "Yuva League",
-		"route": "/league/committee",
+		"route": "/yuva-champions-league/committee",
 		"has_permission": "yuva.league.access.is_committee",
 	}
 ]
 
 # Where people land after they sign in, or set a password, on Frappe's login page
 role_home_page = {
-	"Unit Representative": "league/start",
-	"Match Scorer": "league/start",
+	"Unit Representative": "yuva-champions-league/start",
+	"Match Scorer": "yuva-champions-league/start",
 }
