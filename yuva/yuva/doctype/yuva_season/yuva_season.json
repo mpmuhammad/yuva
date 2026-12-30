@@ -1,0 +1,341 @@
+{
+ "actions": [],
+ "allow_bulk_edit": 1,
+ "allow_rename": 1,
+ "autoname": "format:Season {season_number}",
+ "creation": "2026-12-30 16:29:14.661422",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "competition_name",
+  "season_number",
+  "is_active",
+  "c1",
+  "logo",
+  "main_color",
+  "second_color",
+  "s_dates",
+  "match_date",
+  "kickoff_time",
+  "ground",
+  "c2",
+  "registration_opens",
+  "registration_closes",
+  "committee_contact",
+  "s_format",
+  "format",
+  "number_of_groups",
+  "teams_through",
+  "win_points",
+  "draw_points",
+  "tie_breaker",
+  "c3",
+  "half_minutes",
+  "break_minutes",
+  "knockout_level",
+  "draw_confirmed",
+  "s_teams",
+  "max_teams_per_branch",
+  "players_per_team",
+  "c4",
+  "fee_per_team",
+  "upi_id",
+  "affidavit_format",
+  "s_public",
+  "show_live",
+  "show_timeline",
+  "c5",
+  "show_lineups",
+  "show_table"
+ ],
+ "fields": [
+  {
+   "default": "Champions League",
+   "fieldname": "competition_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Competition name",
+   "reqd": 1
+  },
+  {
+   "fieldname": "season_number",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Season number",
+   "non_negative": 1,
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "default": "0",
+   "description": "Only one season is active. The public pages and forms use it.",
+   "fieldname": "is_active",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Active season"
+  },
+  {
+   "fieldname": "c1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "logo",
+   "fieldtype": "Attach Image",
+   "label": "Logo"
+  },
+  {
+   "default": "#0b7a3b",
+   "fieldname": "main_color",
+   "fieldtype": "Color",
+   "label": "Main colour"
+  },
+  {
+   "default": "#a4c63d",
+   "fieldname": "second_color",
+   "fieldtype": "Color",
+   "label": "Second colour"
+  },
+  {
+   "fieldname": "s_dates",
+   "fieldtype": "Section Break",
+   "label": "Dates and ground"
+  },
+  {
+   "fieldname": "match_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Match date"
+  },
+  {
+   "fieldname": "kickoff_time",
+   "fieldtype": "Time",
+   "label": "First kick-off"
+  },
+  {
+   "fieldname": "ground",
+   "fieldtype": "Link",
+   "label": "Ground",
+   "options": "Yuva Ground"
+  },
+  {
+   "fieldname": "c2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "registration_opens",
+   "fieldtype": "Date",
+   "label": "Registration opens"
+  },
+  {
+   "fieldname": "registration_closes",
+   "fieldtype": "Date",
+   "label": "Last date to register"
+  },
+  {
+   "fieldname": "committee_contact",
+   "fieldtype": "Data",
+   "label": "Committee contact"
+  },
+  {
+   "fieldname": "s_format",
+   "fieldtype": "Section Break",
+   "label": "Format and points"
+  },
+  {
+   "default": "Groups then Knockout",
+   "fieldname": "format",
+   "fieldtype": "Select",
+   "label": "Format",
+   "options": "Groups then Knockout\nLeague\nKnockout",
+   "reqd": 1
+  },
+  {
+   "default": "2",
+   "depends_on": "eval:doc.format==\"Groups then Knockout\"",
+   "fieldname": "number_of_groups",
+   "fieldtype": "Int",
+   "label": "Number of groups",
+   "non_negative": 1
+  },
+  {
+   "default": "2",
+   "depends_on": "eval:doc.format==\"Groups then Knockout\"",
+   "fieldname": "teams_through",
+   "fieldtype": "Int",
+   "label": "Teams through per group",
+   "non_negative": 1
+  },
+  {
+   "default": "3",
+   "depends_on": "eval:doc.format!=\"Knockout\"",
+   "fieldname": "win_points",
+   "fieldtype": "Int",
+   "label": "Points for a win",
+   "non_negative": 1
+  },
+  {
+   "default": "1",
+   "depends_on": "eval:doc.format!=\"Knockout\"",
+   "fieldname": "draw_points",
+   "fieldtype": "Int",
+   "label": "Points for a draw",
+   "non_negative": 1
+  },
+  {
+   "default": "Goal difference",
+   "depends_on": "eval:doc.format!=\"Knockout\"",
+   "fieldname": "tie_breaker",
+   "fieldtype": "Select",
+   "label": "If points are equal",
+   "options": "Goal difference\nMatch between them"
+  },
+  {
+   "fieldname": "c3",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "half_minutes",
+   "fieldtype": "Int",
+   "label": "Minutes in each half",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "break_minutes",
+   "fieldtype": "Int",
+   "label": "Half-time break (minutes)",
+   "non_negative": 1
+  },
+  {
+   "default": "Penalties",
+   "depends_on": "eval:doc.format!=\"League\"",
+   "fieldname": "knockout_level",
+   "fieldtype": "Select",
+   "label": "If a knockout match is level",
+   "options": "Penalties\nExtra time, then penalties"
+  },
+  {
+   "default": "0",
+   "fieldname": "draw_confirmed",
+   "fieldtype": "Check",
+   "label": "Draw confirmed",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "s_teams",
+   "fieldtype": "Section Break",
+   "label": "Teams and fee"
+  },
+  {
+   "default": "2",
+   "fieldname": "max_teams_per_branch",
+   "fieldtype": "Int",
+   "label": "Most teams per branch",
+   "non_negative": 1
+  },
+  {
+   "default": "10",
+   "fieldname": "players_per_team",
+   "fieldtype": "Int",
+   "label": "Players per team",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "c4",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "fee_per_team",
+   "fieldtype": "Currency",
+   "label": "Fee per team",
+   "non_negative": 1,
+   "options": "INR"
+  },
+  {
+   "fieldname": "upi_id",
+   "fieldtype": "Data",
+   "label": "UPI ID"
+  },
+  {
+   "fieldname": "affidavit_format",
+   "fieldtype": "Attach",
+   "label": "Affidavit format"
+  },
+  {
+   "fieldname": "s_public",
+   "fieldtype": "Section Break",
+   "label": "Show to the public"
+  },
+  {
+   "default": "1",
+   "fieldname": "show_live",
+   "fieldtype": "Check",
+   "label": "Live scores"
+  },
+  {
+   "default": "1",
+   "fieldname": "show_timeline",
+   "fieldtype": "Check",
+   "label": "Match timeline"
+  },
+  {
+   "fieldname": "c5",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "1",
+   "fieldname": "show_lineups",
+   "fieldtype": "Check",
+   "label": "Team line-ups"
+  },
+  {
+   "default": "1",
+   "fieldname": "show_table",
+   "fieldtype": "Check",
+   "label": "Groups and points table"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "link_display_mode": "Search",
+ "links": [],
+ "modified": "2026-12-30 16:29:14.661422",
+ "modified_by": "Administrator",
+ "module": "Yuva",
+ "name": "Yuva Season",
+ "naming_rule": "Expression (old style)",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Match Committee",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

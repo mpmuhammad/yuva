@@ -1,0 +1,222 @@
+{
+ "actions": [],
+ "allow_bulk_edit": 1,
+ "allow_rename": 1,
+ "autoname": "format:{season}-M{match_no}",
+ "creation": "2026-12-30 16:29:14.928059",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "season",
+  "match_no",
+  "stage",
+  "group_name",
+  "team_a",
+  "team_b",
+  "slot_a",
+  "slot_b",
+  "c1",
+  "kickoff",
+  "ground",
+  "referee",
+  "s1",
+  "state",
+  "score_a",
+  "score_b",
+  "c2",
+  "penalties_a",
+  "penalties_b",
+  "winner",
+  "clock_base",
+  "clock_started"
+ ],
+ "fields": [
+  {
+   "fieldname": "season",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Season",
+   "options": "Yuva Season",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "match_no",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Match number",
+   "reqd": 1
+  },
+  {
+   "fieldname": "stage",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Stage",
+   "options": "League\nGroup\nRound of 32\nRound of 16\nQuarter-final\nSemi-final\nFinal",
+   "reqd": 1
+  },
+  {
+   "fieldname": "group_name",
+   "fieldtype": "Data",
+   "label": "Group"
+  },
+  {
+   "fieldname": "team_a",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Team A",
+   "options": "Yuva Team"
+  },
+  {
+   "fieldname": "team_b",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Team B",
+   "options": "Yuva Team"
+  },
+  {
+   "fieldname": "slot_a",
+   "fieldtype": "Data",
+   "label": "Team A comes from",
+   "read_only": 1
+  },
+  {
+   "fieldname": "slot_b",
+   "fieldtype": "Data",
+   "label": "Team B comes from",
+   "read_only": 1
+  },
+  {
+   "fieldname": "c1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "kickoff",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "Kick-off"
+  },
+  {
+   "fieldname": "ground",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Ground",
+   "options": "Yuva Ground"
+  },
+  {
+   "fieldname": "referee",
+   "fieldtype": "Data",
+   "label": "Referee"
+  },
+  {
+   "fieldname": "s1",
+   "fieldtype": "Section Break",
+   "label": "Score"
+  },
+  {
+   "default": "Not started",
+   "fieldname": "state",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "State",
+   "options": "Not started\n1st half\nHalf time\n2nd half\nExtra time\nPenalties\nFull time",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "score_a",
+   "fieldtype": "Int",
+   "label": "Score A",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "score_b",
+   "fieldtype": "Int",
+   "label": "Score B",
+   "read_only": 1
+  },
+  {
+   "fieldname": "c2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "penalties_a",
+   "fieldtype": "Int",
+   "label": "Penalties A",
+   "read_only": 1
+  },
+  {
+   "fieldname": "penalties_b",
+   "fieldtype": "Int",
+   "label": "Penalties B",
+   "read_only": 1
+  },
+  {
+   "fieldname": "winner",
+   "fieldtype": "Link",
+   "label": "Winner",
+   "options": "Yuva Team",
+   "read_only": 1
+  },
+  {
+   "fieldname": "clock_base",
+   "fieldtype": "Int",
+   "hidden": 1,
+   "label": "Clock minutes",
+   "read_only": 1
+  },
+  {
+   "fieldname": "clock_started",
+   "fieldtype": "Datetime",
+   "hidden": 1,
+   "label": "Clock started",
+   "read_only": 1
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "link_display_mode": "Search",
+ "links": [],
+ "modified": "2026-12-30 16:29:14.928059",
+ "modified_by": "Administrator",
+ "module": "Yuva",
+ "name": "Yuva Match",
+ "naming_rule": "Expression (old style)",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Match Committee",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

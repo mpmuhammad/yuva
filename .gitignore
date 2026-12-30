@@ -56,3 +56,7 @@ jspm_packages/
 
 # Studio app builds
 yuva/public/app_builds
+
+# Built by `bench build`
+yuva/public/frontend
+yuva/www/league.html

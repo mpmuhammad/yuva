@@ -1,0 +1,335 @@
+import frappe
+from frappe import _
+
+from yuva.api.public import match_list, team_names
+from yuva.league import access, files, fixtures, mail
+
+SETTINGS = (
+	"competition_name", "season_number", "main_color", "second_color", "match_date", "kickoff_time", "ground",
+	"registration_opens", "registration_closes", "committee_contact", "format", "number_of_groups", "teams_through",
+	"win_points", "draw_points", "tie_breaker", "half_minutes", "break_minutes", "knockout_level",
+	"max_teams_per_branch", "players_per_team", "fee_per_team", "upi_id", "show_live", "show_timeline",
+	"show_lineups", "show_table",
+)  # fmt: skip
+
+
+@frappe.whitelist(methods=["GET"])
+def registrations():
+	access.require_committee()
+	season = access.active_season()
+	rows = frappe.get_all(
+		"Yuva Branch Registration",
+		filters={"season": season.name},
+		fields=[
+			"name", "branch", "status", "team_count", "team_code", "secretary_name", "mobile", "email",
+			"upi_transaction_no", "payment_proof", "affidavit", "fee_status", "affidavit_status", "correction_note",
+		],
+		order_by="branch",
+	)  # fmt: skip
+	counts = dict(
+		frappe.get_all(
+			"Yuva Player",
+			{"season": season.name},
+			["team", {"COUNT": "name", "as": "n"}],
+			group_by="team",
+			as_list=True,
+		)
+	)
+	teams = frappe.get_all("Yuva Team", {"season": season.name}, ["name", "registration"])
+	for r in rows:
+		r.players = sum(counts.get(t.name, 0) for t in teams if t.registration == r.name)
+		r.players_needed = r.team_count * season.players_per_team
+		r.fee_total = (season.fee_per_team or 0) * r.team_count
+	return rows
+
+
+@frappe.whitelist(methods=["POST"])
+def verify(name: str, fee_status: str, affidavit_status: str, note: str | None = None):
+	access.require_committee()
+	doc = frappe.get_doc("Yuva Branch Registration", name)
+	if fee_status == "Accepted" and not (doc.payment_proof and doc.upi_transaction_no):
+		frappe.throw(_("The branch has not sent the payment yet."))
+	if affidavit_status == "Accepted" and not doc.affidavit:
+		frappe.throw(_("The branch has not sent the affidavit yet."))
+	doc.update({"fee_status": fee_status, "affidavit_status": affidavit_status, "correction_note": note})
+	doc.save()
+	return registrations()
+
+
+@frappe.whitelist(methods=["GET"])
+def teams():
+	access.require_committee()
+	season = access.active_season()
+	rows = frappe.get_all(
+		"Yuva Team",
+		filters={"season": season.name},
+		fields=["name", "team_name", "branch", "team_letter", "status", "correction_note", "group_name"],
+		order_by="branch, team_letter",
+	)
+	players = frappe.get_all(
+		"Yuva Player",
+		filters={"season": season.name},
+		fields=["name", "team", "jersey_no", "full_name", "date_of_birth", "mobile", "id_type", "id_number", "photo", "id_proof"],
+		order_by="jersey_no",
+	)  # fmt: skip
+	for t in rows:
+		t.players = [p for p in players if p.team == t.name]
+	return {
+		"teams": rows,
+		"players_per_team": season.players_per_team,
+		"draw_confirmed": season.draw_confirmed,
+	}
+
+
+@frappe.whitelist(methods=["POST"])
+def review_team(name: str, status: str, note: str | None = None):
+	access.require_committee()
+	if status not in ("Confirmed", "Correction"):
+		frappe.throw(_("Choose confirm or correct."))
+	if status == "Correction" and not (note or "").strip():
+		frappe.throw(_("Write what the branch must correct."))
+	doc = frappe.get_doc("Yuva Team", name)
+	if doc.status not in ("Submitted", "Confirmed"):
+		frappe.throw(_("The branch has not submitted this team yet."))
+	doc.update({"status": status, "correction_note": note if status == "Correction" else None})
+	doc.save()
+	return teams()
+
+
+@frappe.whitelist(methods=["GET"])
+def settings():
+	access.require_committee()
+	season = access.active_season(throw=False)
+	return {
+		"season": season.as_dict() if season else None,
+		"seasons": frappe.get_all(
+			"Yuva Season", fields=["name", "season_number", "is_active"], order_by="season_number desc"
+		),
+		"grounds": frappe.get_all("Yuva Ground", pluck="name"),
+		"branches": frappe.get_all("Yuva Branch", fields=["name", "enabled"], order_by="name"),
+	}
+
+
+@frappe.whitelist(methods=["POST"])
+def save_settings(values: dict):
+	access.require_committee()
+	doc = frappe.get_doc("Yuva Season", access.active_season().name)
+	if values.get("ground"):
+		add_named("Yuva Ground", "ground_name", values["ground"])
+	values.pop("season_number", None)
+	doc.update({k: (None if v == "" else v) for k, v in values.items() if k in SETTINGS})
+	doc.save()
+	return settings()
+
+
+@frappe.whitelist(methods=["POST"])
+def new_season(season_number: int):
+	"""Start a new active season with the settings of the current one."""
+	access.require_committee()
+	old = access.active_season(throw=False)
+	doc = frappe.new_doc("Yuva Season")
+	if old:
+		dated = ("season_number", "match_date", "registration_opens", "registration_closes")
+		doc.update({k: old.get(k) for k in (*SETTINGS, "logo", "affidavit_format") if k not in dated})
+	doc.update({"season_number": season_number, "is_active": 1})
+	doc.insert()
+	return settings()
+
+
+@frappe.whitelist(methods=["POST"])
+def upload_setting(field: str):
+	access.require_committee()
+	if field not in ("logo", "affidavit_format"):
+		frappe.throw(_("Unknown file."))
+	doc = frappe.get_doc("Yuva Season", access.active_season().name)
+	shared = frappe.db.exists("Yuva Season", {field: doc.get(field), "name": ["!=", doc.name]})
+	if shared:
+		doc.set(field, None)
+	files.store(doc, field, private=False)
+	doc.save()
+	return settings()
+
+
+def add_named(doctype, field, value):
+	value = " ".join(value.split())
+	if value and not frappe.db.exists(doctype, value):
+		frappe.get_doc({"doctype": doctype, field: value}).insert()
+
+
+@frappe.whitelist(methods=["POST"])
+def save_branches(names: list[str]):
+	"""Add branches to the list. Branches already there stay as they are."""
+	access.require_committee()
+	for n in names:
+		add_named("Yuva Branch", "branch_name", n)
+	return settings()
+
+
+@frappe.whitelist(methods=["GET"])
+def draw():
+	access.require_committee()
+	season = access.active_season()
+	names = team_names(season.name)
+	out = {
+		"format": season.format,
+		"confirmed": season.draw_confirmed,
+		"group_names": [] if season.format == fixtures.KNOCKOUT else fixtures.group_names(season),
+		"teams": fixtures.confirmed_teams(season.name),
+		"waiting": frappe.db.count("Yuva Team", {"season": season.name, "status": ["!=", "Confirmed"]}),
+		"matches": match_list(season.name),
+		"grounds": frappe.get_all("Yuva Ground", pluck="name"),
+		"undecided": [],
+	}
+	for g in fixtures.undecided(season):
+		rows = [r for r in fixtures.table(season, g)]
+		out["undecided"].append(
+			{
+				"group": g,
+				"teams": [{"name": r["team"], "team_name": names[r["team"]]} for r in rows if r["level"]],
+			}
+		)
+	return out
+
+
+@frappe.whitelist(methods=["POST"])
+def random_draw():
+	access.require_committee()
+	season = frappe.get_doc("Yuva Season", access.active_season().name)
+	fixtures.save_groups(season, fixtures.random_groups(season))
+	return draw()
+
+
+@frappe.whitelist(methods=["POST"])
+def set_group(team: str, group: str):
+	access.require_committee()
+	fixtures.save_groups(access.active_season(), {team: group})
+	return draw()
+
+
+@frappe.whitelist(methods=["POST"])
+def confirm_draw():
+	access.require_committee()
+	season = frappe.get_doc("Yuva Season", access.active_season().name, for_update=True)
+	fixtures.confirm_draw(season)
+	if season.format == fixtures.GROUPS:
+		for t in fixtures.confirmed_teams(season.name):
+			registration = frappe.db.get_value("Yuva Team", t.name, "registration")
+			mail.to_branch(
+				frappe.get_doc("Yuva Branch Registration", registration),
+				_("{0} is in Group {1}").format(t.team_name, t.group_name),
+				[_("The groups are ready. {0} plays in Group {1}.").format(t.team_name, t.group_name)],
+			)
+	return draw()
+
+
+@frappe.whitelist(methods=["POST"])
+def reopen_draw():
+	access.require_committee()
+	fixtures.reset_draw(frappe.get_doc("Yuva Season", access.active_season().name))
+	return draw()
+
+
+@frappe.whitelist(methods=["POST"])
+def set_lots(order: list[str]):
+	"""Record the drawing of lots for teams that are level on everything."""
+	access.require_committee()
+	season = access.active_season()
+	for i, team in enumerate(order):
+		if frappe.db.get_value("Yuva Team", team, "season") != season.name:
+			frappe.throw(_("This team is not in the season."))
+		frappe.db.set_value("Yuva Team", team, "lots_rank", i + 1)
+	fixtures.resolve(season)
+	return draw()
+
+
+@frappe.whitelist(methods=["POST"])
+def save_match(name: str, kickoff: str | None = None, ground: str | None = None, referee: str | None = None):
+	access.require_committee()
+	if ground:
+		add_named("Yuva Ground", "ground_name", ground)
+	doc = frappe.get_doc("Yuva Match", name)
+	doc.update({"kickoff": kickoff or None, "ground": ground or None, "referee": referee})
+	doc.save()
+	return draw()
+
+
+@frappe.whitelist(methods=["GET"])
+def people():
+	access.require_committee()
+	season = access.active_season()
+	scorers = []
+	for name in frappe.get_all("Yuva Scorer", {"season": season.name}, order_by="creation", pluck="name"):
+		doc = frappe.get_doc("Yuva Scorer", name)
+		scorers.append(
+			{
+				"name": doc.name,
+				"email": doc.user,
+				"full_name": frappe.db.get_value("User", doc.user, "full_name"),
+				"scope": doc.scope,
+				"ground": doc.ground,
+				"matches": [m.match for m in doc.matches],
+			}
+		)
+	users = frappe.get_all("Has Role", {"role": access.COMMITTEE, "parenttype": "User"}, pluck="parent")
+	return {
+		"scorers": scorers,
+		"committee": frappe.get_all(
+			"User", {"name": ["in", users or [""]], "enabled": 1}, ["name", "full_name"]
+		),
+		"grounds": frappe.get_all("Yuva Ground", pluck="name"),
+		"matches": match_list(season.name),
+	}
+
+
+@frappe.whitelist(methods=["POST"])
+def add_scorer(full_name: str, email: str):
+	access.require_committee()
+	season = access.active_season()
+	email = frappe.utils.validate_email_address(email.strip().lower(), throw=True)
+	user = access.ensure_user(email, full_name, access.SCORER)
+	if frappe.db.exists("Yuva Scorer", {"season": season.name, "user": user}):
+		frappe.throw(_("This person is already a scorer."))
+	frappe.get_doc(doctype="Yuva Scorer", season=season.name, user=user).insert()
+	if not access.is_committee(user):
+		mail.send(
+			email,
+			_("You can update the scores"),
+			[_("The committee added you as a scorer for {0}.").format(season.competition_name)],
+			_("Open the score page"),
+			mail.sign_in_link(user, "/league/score"),
+		)
+	return people()
+
+
+@frappe.whitelist(methods=["POST"])
+def save_scorer(name: str, scope: str, ground: str | None = None, matches: list[str] | None = None):
+	access.require_committee()
+	doc = frappe.get_doc("Yuva Scorer", name)
+	doc.update({"scope": scope, "ground": ground})
+	doc.set("matches", [{"match": m} for m in matches or []])
+	doc.save()
+	return people()
+
+
+@frappe.whitelist(methods=["POST"])
+def remove_scorer(name: str):
+	access.require_committee()
+	frappe.delete_doc("Yuva Scorer", name)
+	return people()
+
+
+@frappe.whitelist(methods=["POST"])
+def delete_id_files():
+	"""Delete every player's ID proof of the active season, once all matches are finished."""
+	access.require_committee()
+	season = access.active_season()
+	total = frappe.db.count("Yuva Match", {"season": season.name})
+	if not total or frappe.db.exists("Yuva Match", {"season": season.name, "state": ["!=", "Full time"]}):
+		frappe.throw(_("Finish all matches first."))
+	filters = {"season": season.name, "id_proof": ["is", "set"]}
+	names = frappe.get_all("Yuva Player", filters, pluck="name")
+	for name in names:
+		doc = frappe.get_doc("Yuva Player", name)
+		files.remove(doc, "id_proof", doc.id_proof)
+		doc.db_set("id_proof", None)
+	return {"deleted": len(names)}

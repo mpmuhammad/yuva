@@ -1,0 +1,195 @@
+{
+ "actions": [],
+ "allow_bulk_edit": 1,
+ "allow_rename": 1,
+ "autoname": "format:REG-{season}-{branch}",
+ "creation": "2026-12-30 16:29:14.766345",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "season",
+  "branch",
+  "status",
+  "team_count",
+  "team_code",
+  "c1",
+  "secretary_name",
+  "mobile",
+  "email",
+  "user",
+  "s1",
+  "upi_transaction_no",
+  "payment_proof",
+  "fee_status",
+  "c2",
+  "affidavit",
+  "affidavit_status",
+  "correction_note"
+ ],
+ "fields": [
+  {
+   "fieldname": "season",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Season",
+   "options": "Yuva Season",
+   "reqd": 1
+  },
+  {
+   "fieldname": "branch",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Branch",
+   "options": "Yuva Branch",
+   "reqd": 1
+  },
+  {
+   "default": "Interest",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Interest\nChecking\nCorrection\nApproved",
+   "read_only": 1
+  },
+  {
+   "default": "1",
+   "fieldname": "team_count",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Number of teams",
+   "non_negative": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "team_code",
+   "fieldtype": "Data",
+   "label": "Team code",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "c1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "secretary_name",
+   "fieldtype": "Data",
+   "label": "Secretary's name",
+   "length": 60,
+   "reqd": 1
+  },
+  {
+   "fieldname": "mobile",
+   "fieldtype": "Data",
+   "label": "Mobile number",
+   "reqd": 1
+  },
+  {
+   "fieldname": "email",
+   "fieldtype": "Data",
+   "label": "Email",
+   "options": "Email",
+   "reqd": 1
+  },
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "label": "User",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "s1",
+   "fieldtype": "Section Break",
+   "label": "Fee and affidavit"
+  },
+  {
+   "fieldname": "upi_transaction_no",
+   "fieldtype": "Data",
+   "label": "UPI transaction number",
+   "no_copy": 1
+  },
+  {
+   "fieldname": "payment_proof",
+   "fieldtype": "Attach",
+   "label": "Payment screenshot"
+  },
+  {
+   "default": "Pending",
+   "fieldname": "fee_status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Fee",
+   "options": "Pending\nAccepted\nCorrection"
+  },
+  {
+   "fieldname": "c2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "affidavit",
+   "fieldtype": "Attach",
+   "label": "Signed affidavit"
+  },
+  {
+   "default": "Pending",
+   "fieldname": "affidavit_status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Affidavit",
+   "options": "Pending\nAccepted\nCorrection"
+  },
+  {
+   "fieldname": "correction_note",
+   "fieldtype": "Small Text",
+   "label": "Note to the branch"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "link_display_mode": "Search",
+ "links": [],
+ "modified": "2026-12-30 16:29:14.766345",
+ "modified_by": "Administrator",
+ "module": "Yuva",
+ "name": "Yuva Branch Registration",
+ "naming_rule": "Expression (old style)",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Match Committee",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "branch",
+ "track_changes": 1
+}
