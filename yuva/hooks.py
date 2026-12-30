@@ -279,3 +279,19 @@ app_license = "mit"
 # List of apps whose translatable strings should be excluded from this app's translations.
 # ignore_translatable_strings_from = []
 
+
+after_install = "yuva.install.after_install"
+after_migrate = "yuva.install.make_roles"
+
+# The Vue app in /frontend answers every address under /league
+website_route_rules = [{"from_route": "/league/<path:app_path>", "to_route": "league"}]
+
+add_to_apps_screen = [
+	{
+		"name": "yuva",
+		"logo": "/assets/yuva/images/logo.png",
+		"title": "Yuva League",
+		"route": "/league/committee",
+		"has_permission": "yuva.league.access.is_committee",
+	}
+]

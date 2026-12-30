@@ -1,0 +1,89 @@
+import frappe
+from frappe import _
+
+COMMITTEE = "Match Committee"
+SCORER = "Match Scorer"
+BRANCH = "Branch Representative"
+
+
+def is_committee(user=None):
+	roles = frappe.get_roles(user or frappe.session.user)
+	return COMMITTEE in roles or "System Manager" in roles
+
+
+def require_committee():
+	if not is_committee():
+		frappe.throw(_("Only the match committee can do this."), frappe.PermissionError)
+
+
+def active_season(throw=True):
+	name = frappe.db.get_value("Yuva Season", {"is_active": 1})
+	if not name:
+		if throw:
+			frappe.throw(_("No season is active yet."), frappe.DoesNotExistError)
+		return None
+	return frappe.get_cached_doc("Yuva Season", name)
+
+
+def my_registration():
+	"""The registration of the signed-in branch, for the active season."""
+	name = None
+	if frappe.session.user != "Guest":
+		name = frappe.db.get_value(
+			"Yuva Branch Registration", {"season": active_season().name, "user": frappe.session.user}
+		)
+	if not name:
+		frappe.throw(_("Sign in with the email your branch registered."), frappe.PermissionError)
+	return frappe.get_doc("Yuva Branch Registration", name)
+
+
+def scorer_rule(season):
+	if frappe.session.user == "Guest":
+		return None
+	name = frappe.db.get_value("Yuva Scorer", {"season": season, "user": frappe.session.user})
+	return frappe.get_cached_doc("Yuva Scorer", name) if name else None
+
+
+def can_score(match):
+	if is_committee():
+		return True
+	rule = scorer_rule(match.season)
+	if not rule:
+		return False
+	if rule.scope == "All matches":
+		return True
+	if rule.scope == "One ground":
+		return bool(rule.ground) and rule.ground == match.ground
+	return match.name in {row.match for row in rule.matches}
+
+
+def require_scorer(match):
+	if not can_score(match):
+		frappe.throw(_("This match is not given to you."), frappe.PermissionError)
+
+
+def give_role(user, role):
+	user.append("roles", {"role": role})
+	user.save(ignore_permissions=True)
+
+
+def ensure_user(email, full_name, role):
+	"""Find or create the website user for this email and give it one of the app's roles."""
+	name = frappe.db.get_value("User", {"email": email})
+	if name:
+		user = frappe.get_doc("User", name)
+		if not user.enabled:
+			frappe.throw(_("This email cannot be used. Contact the committee."))
+		if role not in [r.role for r in user.roles]:
+			give_role(user, role)
+		return name
+	user = frappe.get_doc(
+		doctype="User",
+		email=email,
+		first_name=full_name,
+		user_type="Website User",
+		send_welcome_email=0,
+		roles=[{"role": role}],
+	)
+	user.flags.no_welcome_mail = True
+	return user.insert(ignore_permissions=True).name
