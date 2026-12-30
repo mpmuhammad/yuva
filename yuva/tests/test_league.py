@@ -3,13 +3,14 @@ import io
 import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, today
+from frappe.website.utils import get_role_home_page_via_hooks
 from PIL import Image
 from pypdf import PdfWriter
 from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
 
 from yuva.api import auth, committee, public, scorer, team, unit
-from yuva.league import access, files, fixtures
+from yuva.league import access, files, fixtures, mail
 
 
 def jpg(n):
@@ -614,7 +615,12 @@ class TestLeague(IntegrationTestCase):
 		self.assertEqual(access.active_season().players_per_team, 3)
 		self.assertEqual(frappe.db.count("Yuva Season", {"is_active": 1}), 1)
 
-	def test_sign_in_link(self):
-		email = "yuva-unit1@example.com"
+	def test_emails_open_the_login_page(self):
+		self.as_user(self.committee)
+		committee.invite_unit("T Unit 1")
+		self.assertTrue(mail.login_url("/league/unit").endswith("/login?redirect-to=/league/unit"))
+		self.as_user("yuva-unit1@example.com")
+		self.assertTrue(auth.me()["unit"])
+		self.assertEqual(get_role_home_page_via_hooks(), "league/start")
 		self.as_user("Guest")
-		self.assertEqual(auth.send_link("nobody@example.com"), auth.send_link(email))
+		self.assertIsNone(auth.me()["user"])

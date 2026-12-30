@@ -295,3 +295,9 @@ add_to_apps_screen = [
 		"has_permission": "yuva.league.access.is_committee",
 	}
 ]
+
+# Where people land after they sign in, or set a password, on Frappe's login page
+role_home_page = {
+	"Unit Representative": "league/start",
+	"Match Scorer": "league/start",
+}

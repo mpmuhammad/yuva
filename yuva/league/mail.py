@@ -4,8 +4,6 @@ from frappe.utils import escape_html, get_url
 
 from yuva.league.access import COMMITTEE
 
-SIGN_IN_MINUTES = 60 * 24
-
 
 def committee_emails():
 	users = frappe.get_all("Has Role", filters={"role": COMMITTEE, "parenttype": "User"}, pluck="parent")
@@ -32,13 +30,15 @@ def send(recipients, subject, paragraphs, button=None, link=None):
 		frappe.clear_last_message()
 
 
-def sign_in_link(user, to="/league/unit"):
-	"""A one-time link. The page asks for a tap, so mail scanners that open links do not use it up."""
-	key = frappe.generate_hash(length=40)
-	frappe.cache.set_value(
-		f"yuva_sign_in:{key}", {"user": user, "to": to}, expires_in_sec=SIGN_IN_MINUTES * 60
-	)
-	return get_url(f"/league/sign-in?key={key}")
+def login_url(to):
+	"""Frappe's own login page. After it, the person continues to `to`."""
+	return get_url(f"/login?redirect-to={to}")
+
+
+def first_time(email):
+	return _(
+		'Sign in with {0}. The first time, choose "Forgot password?" on the login page to set your password.'
+	).format(email)
 
 
 def to_unit(unit, subject, paragraphs, button=None):
@@ -50,7 +50,7 @@ def to_unit(unit, subject, paragraphs, button=None):
 		subject,
 		[_("Hello {0},").format(unit.secretary_name or unit.name), *paragraphs],
 		button or _("Open your unit page"),
-		sign_in_link(unit.user),
+		login_url("/league/unit"),
 	)
 
 
@@ -65,4 +65,4 @@ def to_manager(team, subject, paragraphs, button):
 
 
 def to_committee(subject, paragraphs, path="/league/committee"):
-	send(committee_emails(), subject, paragraphs, _("Open the committee page"), get_url(path))
+	send(committee_emails(), subject, paragraphs, _("Open the committee page"), login_url(path))
