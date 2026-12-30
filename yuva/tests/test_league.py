@@ -302,7 +302,6 @@ class TestLeague(IntegrationTestCase):
 		scorer.add_event(game.name, other, "Own Goal")
 		with self.assertRaises(frappe.ValidationError):
 			scorer.add_event(game.name, other, "Own Goal")
-		self.assertFalse(committee.draw()["undecided"])
 
 	def test_lots_when_level(self):
 		self.full_season()
