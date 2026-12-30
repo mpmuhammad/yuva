@@ -2,9 +2,10 @@
 	<PhonePage :title="title" :bar="bar">
 		<template v-if="d" #top><p class="mt-2">{{ d.unit }}{{ d.status ? `, ${d.team_count} ${d.team_count === 1 ? 'team' : 'teams'}` : '' }}</p></template>
 		<template v-if="error">
-			<p class="text-[18px]">{{ app.me.user ? error : 'Your unit registers its teams here. Sign in with the email that the committee has for your unit.' }}</p>
-			<router-link to="/sign-in" class="flex min-h-[52px] items-center justify-center rounded-lg bg-main text-[18px] font-bold text-white">Sign in</router-link>
-			<p v-if="app.season?.committee_contact" class="note">No email yet, or the wrong one? Contact the committee: {{ app.season.committee_contact }}</p>
+			<p class="text-[18px]">{{ error }}</p>
+			<p>You are signed in as {{ app.me.user }}.</p>
+			<AppButton @click="signOut">Sign out</AppButton>
+			<p v-if="app.season?.committee_contact" class="note">Is your unit's email wrong? Contact the committee: {{ app.season.committee_contact }}</p>
 		</template>
 		<template v-if="d">
 			<p v-if="d.status === 'Correction'" class="rounded-lg border-2 border-bad p-4" role="alert"><b class="block text-bad">The committee asks you to correct this</b>{{ d.correction_note }}</p>
@@ -82,7 +83,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { toast } from 'frappe-ui'
-import { app, confirm, day, get, message, post, rupees, run, send } from '@/api'
+import { app, confirm, day, get, message, post, rupees, run, send, signOut } from '@/api'
 import AppButton from '@/components/AppButton.vue'
 import ClubLogo from '@/components/ClubLogo.vue'
 import Field from '@/components/Field.vue'
@@ -105,7 +106,7 @@ const papers = reactive({ payment_proof: null, affidavit: null })
 const missing = computed(() => [!utr.value && 'transaction number', !papers.payment_proof && 'payment screenshot', !papers.affidavit && 'signed affidavit'].filter(Boolean))
 const canResize = computed(() => !d.value.status || d.value.can_resize)
 const editing = computed(() => d.value && (!d.value.status || change.value))
-const title = computed(() => (!d.value ? (error.value ? "Register your unit's teams" : 'My unit') : editing.value ? (d.value.status ? 'Change teams' : 'Show interest') : HEAD[d.value.status]))
+const title = computed(() => (!d.value ? 'My unit' : editing.value ? (d.value.status ? 'Change teams' : 'Show interest') : HEAD[d.value.status]))
 const bar = computed(() => {
 	if (!d.value) return ''
 	if (editing.value) return d.value.status ? 'Change your teams' : 'Step 1 of 3: Teams, payment and affidavit'

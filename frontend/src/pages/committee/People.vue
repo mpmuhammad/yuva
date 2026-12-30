@@ -11,7 +11,7 @@
 			<button class="link min-h-[48px] !text-bad" @click="remove(s)">Remove</button>
 			<fieldset v-if="s.scope === 'Chosen matches'" class="w-full"><legend class="mb-1 font-semibold">Matches</legend><p v-if="!d.matches.length" class="text-muted">Matches come here after the draw.</p><div class="grid gap-x-5 sm:grid-cols-2 lg:grid-cols-3"><label v-for="m in d.matches" :key="m.name" class="flex min-h-[44px] items-center gap-3"><input v-model="s.matches" type="checkbox" :value="m.name" class="h-5 w-5 rounded text-main" @change="save(s)" />{{ m.match_no }}. {{ m.name_a }} v {{ m.name_b }}</label></div></fieldset>
 		</div>
-		<form class="mt-6 rounded-lg bg-soft p-5" @submit.prevent="add"><h2 class="mb-3">Add a scorer</h2><div class="flex flex-wrap items-end gap-4"><Field v-model="f.full_name" class="flex-[1_1_200px]" label="Name" required /><Field v-model="f.email" class="flex-[1_1_240px]" label="Email" type="email" required /><AppButton type="submit" :loading="busy">Add and send sign-in link</AppButton></div></form>
+		<form class="mt-6 rounded-lg bg-soft p-5" @submit.prevent="add"><h2 class="mb-3">Add a scorer</h2><div class="flex flex-wrap items-end gap-4"><Field v-model="f.full_name" class="flex-[1_1_200px]" label="Name" required /><Field v-model="f.email" class="flex-[1_1_240px]" label="Email" type="email" required /><AppButton type="submit" :loading="busy">Add and send login email</AppButton></div></form>
 		<h2 class="mt-8">Committee</h2>
 		<div v-for="c in d.committee" :key="c.name" class="border-b border-line py-3"><b>{{ c.full_name }}</b> <span class="break-all text-muted">{{ c.name }}</span></div>
 		<p class="note mt-3">To add a committee member, a System Manager opens the user in Desk and gives the role Match Committee.</p>

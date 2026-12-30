@@ -43,7 +43,11 @@ export const upload = (method, file, params) => send(method, params, { file })
 
 export const app = reactive({ season: null, me: { user: null }, ready: false })
 
-export async function start() {
+export const login = (to) => window.location.assign(`/login?redirect-to=${encodeURIComponent(`/league${to}`)}`)
+
+let starting
+export const start = () => (starting ||= load())
+async function load() {
 	;[app.season, app.me] = await Promise.all([get('public.season'), get('auth.me')])
 	applySeason()
 	app.ready = true

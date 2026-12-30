@@ -11,7 +11,7 @@
 			</nav>
 			<main class="mx-auto max-w-[1280px] px-4 py-6 sm:px-8"><router-view v-if="app.season || $route.path.endsWith('settings')" /><p v-else>No season yet. <router-link to="/committee/settings" class="link">Make the first season</router-link></p></main>
 		</template>
-		<main v-else class="px-4 py-8 sm:px-8"><p class="text-[18px]">{{ app.me.user ? 'This page is for the match committee.' : 'Sign in to open the committee page.' }}</p><a v-if="!app.me.user" class="link" href="/login?redirect-to=/league/committee">Sign in with your password</a></main>
+		<main v-else class="px-4 py-8 sm:px-8"><p class="text-[18px]">This page is for the match committee. You are signed in as {{ app.me.user }}.</p></main>
 	</div>
 </template>
 

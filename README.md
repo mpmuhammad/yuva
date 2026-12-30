@@ -6,10 +6,10 @@ Built for Frappe v16 with Vue 3 and [Frappe UI](https://ui.frappe.io).
 | Who | Page | How they sign in |
 | --- | --- | --- |
 | Public | `/league` | No sign-in |
-| Unit | `/league/unit` | Link sent to the unit's email |
+| Unit | `/league/unit` | Frappe login page, `/login` |
 | Team | `/league/team/<key>` | The team's own link or QR code, no sign-in |
-| Scorer | `/league/score` | Link sent by email |
-| Match committee | `/league/committee` | Password, at `/login` |
+| Scorer | `/league/score` | Frappe login page, `/login` |
+| Match committee | `/league/committee` | Frappe login page, `/login` |
 
 ## Install
 
@@ -21,10 +21,10 @@ bench build --app yuva
 
 ## First steps
 
-1. Set up an outgoing **Email Account** in Desk and make it the default. Without it no sign-in links are sent.
+1. Set up an outgoing **Email Account** in Desk and make it the default. Without it nobody can set a password.
 2. Give the committee members the role **Match Committee**.
 3. Open `/league/committee/settings` and make the first season.
-4. Open **Units** and add each unit with its secretary, email and phone. This makes the unit's user and emails a sign-in link.
+4. Open **Units** and add each unit with its secretary, email and phone. This makes the unit's user and emails the login page. The first time, the unit chooses **Forgot password?** there to set its password.
 
 ## How a season runs
 

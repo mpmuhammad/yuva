@@ -235,7 +235,7 @@ def invite(unit):
 		_("Sign in for {0}").format(unit.unit_name),
 		[
 			_("{0} can now show interest in the football league.").format(unit.unit_name),
-			_("This link signs you in once, for 24 hours. You can ask for a new one on the sign-in page."),
+			mail.first_time(unit.email),
 		],
 		_("Open your unit page"),
 	)
@@ -370,9 +370,12 @@ def add_scorer(full_name: str, email: str):
 		mail.send(
 			email,
 			_("You can update the scores"),
-			[_("The committee added you as a scorer for {0}.").format(season.competition_name)],
+			[
+				_("The committee added you as a scorer for {0}.").format(season.competition_name),
+				mail.first_time(email),
+			],
 			_("Open the score page"),
-			mail.sign_in_link(user, "/league/score"),
+			mail.login_url("/league/score"),
 		)
 	return people()
 
