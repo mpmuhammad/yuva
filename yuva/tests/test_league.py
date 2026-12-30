@@ -1,4 +1,5 @@
 import io
+from unittest.mock import patch
 
 import frappe
 from frappe.tests import IntegrationTestCase
@@ -87,10 +88,19 @@ class TestLeague(IntegrationTestCase):
 			for x in "ABC"[:teams]
 		]
 
+	def officers(self, no):
+		return {
+			f"{who}_{k}": v
+			for who in ("president", "secretary")
+			for k, v in dict(
+				name=f"{who.title()} {no}", mobile="9847033333", email=f"yuva-{who}{no}@example.com"
+			).items()
+		}
+
 	def register(self, no, teams=1):
 		email = f"yuva-unit{no}@example.com"
 		self.as_user(email)
-		unit.show_interest(self.clubs(no, teams))
+		unit.show_interest(self.clubs(no, teams), self.officers(no))
 		return email
 
 	def papers(self, email, utr):
@@ -121,7 +131,7 @@ class TestLeague(IntegrationTestCase):
 			name = frappe.db.get_value("Yuva Team", {"link_token": token})
 			for j in range(1, 4):
 				self.n += 1
-				team.save_member(token, j, self.player())
+				team.save_member(token, j, self.player(is_captain=j == 1))
 				p = frappe.get_doc("Yuva Player", {"team": name, "jersey_no": j})
 				files.save(p, "photo", "p.jpg", jpg(self.n))
 				files.save(p, "id_proof", "i.pdf", pdf(self.n))
@@ -141,6 +151,8 @@ class TestLeague(IntegrationTestCase):
 				mobile="9847012345",
 				id_type="Voter ID",
 				id_number=f"ABC{self.n:07d}",
+				position="Defender",
+				jersey_size="M",
 				consent=1,
 			)
 			| kw
@@ -183,7 +195,7 @@ class TestLeague(IntegrationTestCase):
 		data = {k: (io.BytesIO(v), f"{k}.{files.kind_of(v) or 'bin'}") for k, v in parts.items()}
 		frappe.local.request = Request(EnvironBuilder(method="POST", data=data).get_environ())
 		try:
-			return unit.send_interest(frappe.as_json(teams), utr)
+			return unit.send_interest(frappe.as_json(teams), frappe.as_json(self.officers(1)), utr)
 		finally:
 			frappe.local.request = old
 
@@ -201,6 +213,77 @@ class TestLeague(IntegrationTestCase):
 		self.assertEqual(unit.mine()["status"], "Checking")
 		with self.assertRaises(frappe.ValidationError):
 			unit.show_interest(self.clubs(1, 1))
+
+	def test_president_and_secretary_are_needed(self):
+		self.as_user("yuva-unit1@example.com")
+		# The form starts with the secretary that the committee entered.
+		self.assertEqual(unit.mine()["officers"]["secretary_name"], "Secretary 1")
+		with self.assertRaises(frappe.ValidationError):
+			unit.show_interest(self.clubs(1, 1))
+		for bad in ({"president_email": ""}, {"president_mobile": "123"}, {"secretary_name": " "}):
+			with self.assertRaises(frappe.ValidationError):
+				unit.show_interest(self.clubs(1, 1), self.officers(1) | bad)
+		out = unit.show_interest(self.clubs(1, 1), self.officers(1))
+		self.assertEqual(out["officers"]["president_name"], "President 1")
+		self.as_user(self.committee)
+		self.assertEqual(committee.registrations()[0].president_mobile, "9847033333")
+
+	def test_interest_from_before_officers_can_be_approved(self):
+		name = self.papers(self.register(1), "123456789012")
+		frappe.db.set_value("Yuva Unit Registration", name, dict.fromkeys(self.officers(1)))
+		self.assertTrue(unit.mine()["officers_missing"])
+		self.as_user(self.committee)
+		committee.verify(name, "Accepted", "Accepted")
+		self.assertEqual(frappe.db.get_value("Yuva Unit Registration", name, "status"), "Approved")
+
+	def test_approval_emails(self):
+		"""Unit, president and secretary get every link. A manager gets one. A manager is optional."""
+		email = "yuva-unit1@example.com"
+		self.as_user(email)
+		clubs = self.clubs(1, 2)
+		with self.assertRaises(frappe.ValidationError):
+			unit.show_interest([clubs[0] | {"manager_email": ""}], self.officers(1))
+		clubs[1].update(manager_name="", manager_email="", manager_mobile="")
+		unit.show_interest(clubs, self.officers(1))
+		name = self.papers(email, "123456789012")
+		self.as_user(self.committee)
+		sent = {}
+		with patch(
+			"frappe.sendmail", lambda **kw: sent.setdefault(kw["recipients"][0], []).append(kw["message"])
+		):
+			committee.verify(name, "Accepted", "Accepted")
+			one, two = self.tokens(email)
+			everyone = {email, "yuva-president1@example.com", "yuva-secretary1@example.com"}
+			self.assertEqual(set(sent), everyone | {"yuva-manager1a@example.com"})
+			for who in everyone:
+				self.assertEqual(len(sent[who]), 1)
+				for part in (one, two, "/login?redirect-to=/league/unit", email):
+					self.assertIn(part, sent[who][0])
+			self.assertIn(one, sent["yuva-manager1a@example.com"][0])
+			self.assertNotIn(two, sent["yuva-manager1a@example.com"][0])
+			# The team without a manager gets its link through the officers.
+			sent.clear()
+			second = unit.mine()["teams"][1]
+			unit.email_link(second["name"])
+			self.assertEqual(set(sent), everyone)
+			# The first manager gets the link that is already in use.
+			sent.clear()
+			unit.set_manager(second["name"], "New", "yuva-new@example.com", "9847022222")
+			self.assertEqual(self.tokens(email)[1], two)
+			self.assertIn(two, sent["yuva-new@example.com"][0])
+
+	def test_team_without_manager_goes_all_the_way(self):
+		email = "yuva-unit1@example.com"
+		self.as_user(email)
+		club = self.clubs(1, 1)[0] | {"manager_name": "", "manager_email": "", "manager_mobile": ""}
+		unit.show_interest([club], self.officers(1))
+		name = self.papers(email, "123456789012")
+		self.as_user(self.committee)
+		committee.verify(name, "Accepted", "Accepted")
+		team_name = self.fill(email)[0]
+		self.assertEqual(frappe.db.get_value("Yuva Team", team_name, "status"), "Confirmed")
+		committee.review_team(team_name, "Correction", "One photo is not clear")
+		self.assertEqual(frappe.db.get_value("Yuva Team", team_name, "status"), "Correction")
 
 	def test_interest_without_papers_waits(self):
 		self.as_user("yuva-unit1@example.com")
@@ -314,6 +397,40 @@ class TestLeague(IntegrationTestCase):
 		self.assertEqual((saved.mobile, saved.id_number), ("9847012345", "ABC0000007"))
 		with self.assertRaises(frappe.ValidationError):
 			team.save_member(token, 1, {"id_type": "Aadhaar", "consent": 1})
+
+	def test_position_size_and_captain(self):
+		email = self.approve(1)
+		token = self.tokens(email)[0]
+		name = frappe.db.get_value("Yuva Team", {"link_token": token})
+		self.as_user("Guest")
+		with self.assertRaises(frappe.ValidationError):
+			team.save_member(token, 1, self.player(position="Coach"))
+		with self.assertRaises(frappe.ValidationError):
+			team.save_member(token, 1, self.player(jersey_size="Huge"))
+		for j in range(1, 4):
+			self.n += 1
+			out = team.save_member(token, j, self.player(position=None if j == 3 else "Forward"))
+			p = frappe.get_doc("Yuva Player", {"team": name, "jersey_no": j})
+			files.save(p, "photo", "p.jpg", jpg(self.n))
+			files.save(p, "id_proof", "i.pdf", pdf(self.n))
+			p.save(ignore_permissions=True)
+		self.assertIn("position", out["members"][2]["missing"])
+		with self.assertRaisesRegex(frappe.ValidationError, "2 are ready"):
+			team.submit(token)
+		team.save_member(token, 3, {"position": "Goalkeeper", "consent": 1})
+		with self.assertRaisesRegex(frappe.ValidationError, "captain"):
+			team.submit(token)
+		# A new captain replaces the old one, and saving without the tick box changes nothing.
+		team.save_member(token, 1, {"is_captain": 1, "consent": 1})
+		out = team.save_member(token, 2, {"is_captain": 1, "consent": 1})
+		self.assertEqual([m["is_captain"] for m in out["members"]], [False, True, False])
+		out = team.save_member(token, 2, {"consent": 1})
+		self.assertTrue(out["members"][1]["is_captain"])
+		self.assertEqual(team.submit(token)["status"], "Submitted")
+		# A team submitted before these details existed can still be confirmed.
+		frappe.db.set_value("Yuva Player", {"team": name}, {"position": None, "is_captain": 0})
+		self.as_user(self.committee)
+		committee.review_team(name, "Confirmed")
 
 	def test_new_link_stops_the_old_one(self):
 		email = self.approve(1)

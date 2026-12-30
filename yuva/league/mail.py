@@ -12,16 +12,21 @@ def committee_emails():
 	)
 
 
-def send(recipients, subject, paragraphs, button=None, link=None):
-	"""Queue an email. A mail problem is logged and never blocks the registration or the match."""
+def send(recipients, subject, paragraphs, button=None, link=None, more=()):
+	"""Queue an email. A mail problem is logged and never blocks the registration or the match.
+
+	`more` holds other (button, link) pairs, shown after the first one.
+	"""
 	recipients = [r for r in ([recipients] if isinstance(recipients, str) else recipients) if r]
 	if not recipients:
 		return
 	body = "".join(f"<p>{escape_html(p)}</p>" for p in paragraphs if p)
-	if link:
+	for text, url in [(button, link), *more]:
+		if not url:
+			continue
 		body += (
-			f'<p><a href="{escape_html(link)}" style="display:inline-block;padding:12px 20px;'
-			f'background:#0b7a3b;color:#ffffff;border-radius:8px;text-decoration:none">{escape_html(button)}</a></p>'
+			f'<p><a href="{escape_html(url)}" style="display:inline-block;padding:12px 20px;'
+			f'background:#0b7a3b;color:#ffffff;border-radius:8px;text-decoration:none">{escape_html(text)}</a></p>'
 		)
 	try:
 		frappe.sendmail(recipients=recipients, subject=subject, message=body, delayed=True)
@@ -54,7 +59,28 @@ def to_unit(unit, subject, paragraphs, button=None):
 	)
 
 
+def to_officers(registration, subject, paragraphs, buttons):
+	"""Write to the unit's own email, the president and the secretary, each address once.
+
+	The unit page opens only with the unit's own email, so the text says which one that is.
+	"""
+	unit = frappe.get_cached_doc("Yuva Unit", registration.unit)
+	people = {}
+	if unit.email and unit.user and unit.enabled:
+		people[unit.email] = unit.secretary_name or unit.name
+		buttons = [*buttons, (_("Open your unit page"), login_url("/league/unit"))]
+		paragraphs = [*paragraphs, _("To open the unit page, sign in with {0}.").format(unit.email)]
+	for who in ("secretary", "president"):
+		if registration.get(f"{who}_email"):
+			people[registration.get(f"{who}_email")] = registration.get(f"{who}_name")
+	for email, name in people.items():
+		send(email, subject, [_("Hello {0},").format(name), *paragraphs], more=buttons)
+
+
 def to_manager(team, subject, paragraphs, button):
+	"""A team may have no manager. The unit gets the same news with `to_unit`."""
+	if not team.manager_email:
+		return
 	send(
 		team.manager_email,
 		subject,

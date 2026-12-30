@@ -24,7 +24,7 @@
 			<div v-else-if="tab === 'teams'" class="grid grid-cols-2 gap-5">
 				<div v-for="s in ['a', 'b']" :key="s">
 					<h2 class="mb-1 !text-[21px]">{{ m[`name_${s}`] }}</h2>
-					<div v-for="p in m.lineups[s]" :key="p.no" class="grid min-h-[44px] grid-cols-[32px_minmax(0,1fr)] items-center border-t border-line"><span class="font-extrabold text-main">{{ p.no }}</span><span class="break-words font-semibold">{{ p.name }}</span></div>
+					<div v-for="p in m.lineups[s]" :key="p.no" class="grid min-h-[44px] grid-cols-[32px_minmax(0,1fr)] items-center border-t border-line"><span class="font-extrabold text-main">{{ p.no }}</span><span class="py-1.5"><span class="block break-words font-semibold leading-tight">{{ p.name }}</span><span v-if="p.captain || p.position" class="block text-[14px] text-muted">{{ [p.captain && 'Captain', p.position].filter(Boolean).join(', ') }}</span></span></div>
 				</div>
 			</div>
 			<dl v-else class="grid grid-cols-[110px_minmax(0,1fr)] gap-y-4">

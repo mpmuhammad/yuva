@@ -12,6 +12,8 @@ from yuva.league import checks, mail
 
 class YuvaUnitRegistration(Document):
 	def validate(self):
+		checks.contact(self, "president", _("president"))
+		checks.contact(self, "secretary", _("secretary"))
 		self.check_teams()
 		self.check_transaction()
 		self.set_status()
@@ -23,11 +25,9 @@ class YuvaUnitRegistration(Document):
 		names = []
 		for row in self.teams:
 			row.club_name = checks.words(row.club_name)
-			row.manager_name = checks.words(row.manager_name)
-			row.manager_email = checks.email(row.manager_email)
-			row.manager_mobile = checks.mobile(row.manager_mobile)
-			if not row.club_name or not row.manager_name:
-				frappe.throw(_("Enter the club name and the manager name of every team."))
+			if not row.club_name:
+				frappe.throw(_("Enter the club name of every team."))
+			checks.contact(row, "manager", _("manager of {0}").format(row.club_name))
 			taken = frappe.db.sql(
 				"""select t.name from `tabYuva Registration Team` t
 				join `tabYuva Unit Registration` r on r.name = t.parent
@@ -86,20 +86,7 @@ class YuvaUnitRegistration(Document):
 				[_("{0} sent the fee proof and the affidavit.").format(self.unit)],
 			)
 		elif self.status == "Approved":
-			mail.to_unit(
-				self.unit,
-				_("Your unit is approved"),
-				[
-					_("The committee accepted your fee and affidavit."),
-					_("Your team code is {0}.").format(self.team_code),
-					_(
-						"Each team now has its own registration link and QR code. We also emailed the link to the team managers."
-					),
-				],
-				_("Open the links and QR codes"),
-			)
-			for name in frappe.get_all("Yuva Team", {"registration": self.name}, pluck="name"):
-				frappe.get_doc("Yuva Team", name).send_link()
+			self.send_approval()
 		elif self.status == "Correction":
 			mail.to_unit(
 				self.unit,
@@ -107,6 +94,27 @@ class YuvaUnitRegistration(Document):
 				[_("The committee checked your papers and asks you to correct this:"), self.correction_note],
 				_("Correct it"),
 			)
+
+	def send_approval(self):
+		"""The unit, president and secretary get every team's link. A manager gets the link of one team."""
+		names = frappe.get_all("Yuva Team", {"registration": self.name}, order_by="team_letter", pluck="name")
+		teams = [frappe.get_doc("Yuva Team", name) for name in names]
+		mail.to_officers(
+			self,
+			_("Your unit is approved"),
+			[
+				_("The committee accepted the fee and affidavit of {0}.").format(self.unit),
+				_("Your team code is {0}.").format(self.team_code),
+				_(
+					"Use the link of each team to add or change its members. Share it only with that team: anyone who has it can add members."
+				),
+				_("The unit page has the QR codes, and there you can add or change a team manager."),
+			],
+			[(_("Update {0}").format(team.team_name), team.link()) for team in teams],
+		)
+		for team in teams:
+			if team.manager_email:
+				team.send_link()
 
 	def make_teams(self):
 		for letter, row in zip("ABCDEFGHIJKLMNOPQRSTUVWXYZ", self.teams, strict=False):

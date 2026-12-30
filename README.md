@@ -28,9 +28,9 @@ bench build --app yuva
 
 ## How a season runs
 
-1. A unit signs in and shows interest in one form: the club name and the manager of each team, the payment details with a screenshot, and the signed affidavit.
+1. A unit signs in and shows interest in one form: the president and secretary, the club name of each team and its manager if there is one, the payment details with a screenshot, and the signed affidavit.
 2. Papers that were not ready can be added later. The committee is told when everything is here.
-3. The committee accepts both, or sends them back with a note. Accepting makes a registration link and QR code for each team, and emails the link to the managers.
+3. The committee accepts both, or sends them back with a note. Accepting makes a registration link and QR code for each team, and emails every link to the unit, the president and the secretary, and to each manager their own team's link.
 4. Whoever opens a team's link or scans its QR code adds that team's members, and submits the team. The committee checks the IDs and confirms.
 5. The committee draws the groups and confirms them. This makes all matches, including the knockout.
 6. Scorers enter goals and cards. The public pages refresh every 10 seconds.
@@ -42,7 +42,8 @@ bench build --app yuva
 - Member photos and club logos can be any size. They are made smaller before they are stored. Club logos are public, member photos are private.
 - The unit can make a new link at any time. The old link and QR code stop working at once.
 - Aadhaar: only the last 4 digits are stored. Payment proofs, affidavits, photos and IDs are private files.
-- The public pages return player names and player numbers, and nothing else about a player.
+- Each member has a position and a jersey size, and each team has one captain. A team cannot be submitted without them.
+- The public pages return player names, numbers, positions and the captain, and nothing else about a player.
 - A finished match can be corrected only by the committee, and not if it changes a knockout match that has started.
 - Teams that are level on everything wait for the committee to draw lots.
 

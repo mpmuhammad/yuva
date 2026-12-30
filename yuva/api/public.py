@@ -105,7 +105,7 @@ def match(name: str):
 		players = frappe.get_all(
 			"Yuva Player",
 			filters={"team": ["in", teams or [""]]},
-			fields=["name", "team", "jersey_no", "full_name"],
+			fields=["name", "team", "jersey_no", "full_name", "position", "is_captain"],
 			order_by="jersey_no",
 		)
 		full_name = {p.name: p.full_name for p in players}
@@ -114,7 +114,14 @@ def match(name: str):
 		if doc.show_lineups:
 			m.lineups = {
 				side: [
-					{"no": p.jersey_no, "name": p.full_name} for p in players if p.team == m[f"team_{side}"]
+					{
+						"no": p.jersey_no,
+						"name": p.full_name,
+						"position": p.position,
+						"captain": bool(p.is_captain),
+					}
+					for p in players
+					if p.team == m[f"team_{side}"]
 				]
 				for side in ("a", "b")
 			}
