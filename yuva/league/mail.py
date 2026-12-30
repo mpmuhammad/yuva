@@ -32,7 +32,7 @@ def send(recipients, subject, paragraphs, button=None, link=None):
 		frappe.clear_last_message()
 
 
-def sign_in_link(user, to="/league/branch"):
+def sign_in_link(user, to="/league/unit"):
 	"""A one-time link. The page asks for a tap, so mail scanners that open links do not use it up."""
 	key = frappe.generate_hash(length=40)
 	frappe.cache.set_value(
@@ -41,13 +41,26 @@ def sign_in_link(user, to="/league/branch"):
 	return get_url(f"/league/sign-in?key={key}")
 
 
-def to_branch(registration, subject, paragraphs, button=None):
+def to_unit(unit, subject, paragraphs, button=None):
+	unit = frappe.get_cached_doc("Yuva Unit", unit)
+	if not (unit.email and unit.user and unit.enabled):
+		return
 	send(
-		registration.email,
+		unit.email,
 		subject,
-		[_("Hello {0},").format(registration.secretary_name), *paragraphs],
-		button or _("Open your branch page"),
-		sign_in_link(registration.user),
+		[_("Hello {0},").format(unit.secretary_name or unit.name), *paragraphs],
+		button or _("Open your unit page"),
+		sign_in_link(unit.user),
+	)
+
+
+def to_manager(team, subject, paragraphs, button):
+	send(
+		team.manager_email,
+		subject,
+		[_("Hello {0},").format(team.manager_name), *paragraphs],
+		button,
+		team.link(),
 	)
 
 

@@ -5,7 +5,15 @@
 :root {
 	--main: #0b7a3b;
 	--second: #a4c63d;
+	--mist: #eaf5ec;
+	--glow: #e2edc0;
 	color-scheme: light;
+}
+@supports (color: color-mix(in srgb, red, white)) {
+	:root {
+		--mist: color-mix(in srgb, var(--main) 9%, white);
+		--glow: color-mix(in srgb, var(--second) 34%, white);
+	}
 }
 body {
 	margin: 0;

@@ -25,7 +25,7 @@
 				<div v-for="e in [...m.events].reverse()" :key="e.name" class="grid grid-cols-[66px_minmax(0,1fr)] border-b border-line py-2.5"><b class="text-main">{{ e.minute }} min</b><span>{{ NAMES[e.type] }}, {{ [e.player, m[`name_${e.side}`]].filter(Boolean).join(', ') }}</span></div>
 				<p v-if="!m.events.length" class="py-2 text-muted">Nothing yet.</p>
 			</div>
-			<AppButton v-if="m.state !== 'Full time' && m.state !== 'Not started'" look="dark" class="mt-auto w-full" :disabled="busy || (level && !decided)" @click="finish">End match and save result</AppButton>
+			<AppButton v-if="m.state !== 'Full time' && m.state !== 'Not started'" class="mt-auto w-full" :disabled="busy || (level && !decided)" @click="finish">End match and save result</AppButton>
 			<AppButton v-else-if="m.state === 'Not started'" class="mt-auto w-full" :disabled="busy || !m.team_a || !m.team_b" @click="stage('1st half')">Start the match</AppButton>
 		</template>
 	</PhonePage>

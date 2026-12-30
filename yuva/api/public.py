@@ -8,7 +8,7 @@ from yuva.league import access, fixtures, public_cache, scoring
 SEASON_FIELDS = (
 	"name", "competition_name", "season_number", "logo", "main_color", "second_color", "match_date",
 	"kickoff_time", "ground", "registration_opens", "registration_closes", "committee_contact", "format",
-	"half_minutes", "teams_through", "max_teams_per_branch", "players_per_team", "fee_per_team",
+	"half_minutes", "teams_through", "max_teams_per_unit", "players_per_team", "fee_per_team",
 	"draw_confirmed", "show_live", "show_timeline", "show_lineups", "show_table",
 )  # fmt: skip
 
@@ -29,8 +29,14 @@ def team_names(season):
 	return {r.name: r.team_name for r in rows}
 
 
+def team_logos(season):
+	rows = frappe.get_all("Yuva Team", {"season": season, "club_logo": ["is", "set"]}, ["name", "club_logo"])
+	return {r.name: r.club_logo for r in rows}
+
+
 def match_list(season, filters=None):
 	names = team_names(season)
+	logos = team_logos(season)
 	rows = frappe.get_all(
 		"Yuva Match",
 		filters={"season": season, **(filters or {})},
@@ -46,6 +52,7 @@ def match_list(season, filters=None):
 		m.minute = scoring.minute(m)
 		m.name_a = names.get(m.team_a) or fixtures.slot_label(m.slot_a, numbers)
 		m.name_b = names.get(m.team_b) or fixtures.slot_label(m.slot_b, numbers)
+		m.logo_a, m.logo_b = logos.get(m.team_a), logos.get(m.team_b)
 		for private in ("clock_base", "clock_started", "slot_a", "slot_b", "season"):
 			m.pop(private, None)
 	return rows
@@ -157,9 +164,15 @@ def table():
 		groups = []
 		if doc.format != fixtures.KNOCKOUT and doc.draw_confirmed:
 			names = team_names(doc.name)
+			logos = team_logos(doc.name)
 			for g in fixtures.group_names(doc):
 				rows = [
-					{**r, "team_name": names[r["team"]], "through": r["position"] <= doc.teams_through}
+					{
+						**r,
+						"team_name": names[r["team"]],
+						"logo": logos.get(r["team"]),
+						"through": r["position"] <= doc.teams_through,
+					}
 					for r in fixtures.table(doc, g)
 				]
 				groups.append(

@@ -2,21 +2,26 @@
  "actions": [],
  "allow_bulk_edit": 1,
  "allow_rename": 1,
- "autoname": "field:branch_name",
+ "autoname": "field:unit_name",
  "creation": "2026-12-30 16:29:14.536166",
  "doctype": "DocType",
  "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
-  "branch_name",
-  "enabled"
+  "unit_name",
+  "enabled",
+  "column_break_user",
+  "secretary_name",
+  "email",
+  "mobile",
+  "user"
  ],
  "fields": [
   {
-   "fieldname": "branch_name",
+   "fieldname": "unit_name",
    "fieldtype": "Data",
    "in_list_view": 1,
-   "label": "Branch name",
+   "label": "Unit name",
    "reqd": 1,
    "unique": 1
   },
@@ -26,16 +31,47 @@
    "fieldtype": "Check",
    "in_list_view": 1,
    "label": "Enabled"
+  },
+  {
+   "fieldname": "column_break_user",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "secretary_name",
+   "fieldtype": "Data",
+   "label": "Secretary's name",
+   "length": 60
+  },
+  {
+   "description": "The unit signs in with a link sent to this email.",
+   "fieldname": "email",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Email",
+   "options": "Email"
+  },
+  {
+   "fieldname": "mobile",
+   "fieldtype": "Data",
+   "label": "Mobile number"
+  },
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "label": "User",
+   "no_copy": 1,
+   "options": "User",
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-30 16:29:14.536166",
+ "modified": "2026-12-30 17:40:00.000000",
  "modified_by": "Administrator",
  "module": "Yuva",
- "name": "Yuva Branch",
+ "name": "Yuva Unit",
  "naming_rule": "By fieldname",
  "owner": "Administrator",
  "permissions": [
@@ -64,7 +100,7 @@
    "write": 1
   }
  ],
- "quick_entry": 1,
+ "quick_entry": 0,
  "row_format": "Dynamic",
  "rows_threshold_for_grid_search": 20,
  "sort_field": "creation",

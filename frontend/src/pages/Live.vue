@@ -1,18 +1,18 @@
 <template>
 	<PhonePage :bar="offline ? 'No connection. Showing the last scores.' : 'Scores refresh by themselves.'">
 		<template #top>
-			<h1 v-if="!live.length" class="pt-3">{{ next ? 'Next match' : data?.length ? 'Results' : 'Matches come here soon' }}</h1>
+			<h1 v-if="!live.length" class="pt-3 text-main">{{ next ? 'Next match' : data?.length ? 'Results' : 'Matches come here soon' }}</h1>
 			<p v-if="!data?.length && app.season" class="pt-2">{{ when }}</p>
 			<router-link v-for="m in live.length ? live : next ? [next] : []" :key="m.name" :to="`/match/${m.name}`" class="pitch relative -mx-5 block overflow-hidden px-5 py-5 text-center">
 				<span class="inline-block rounded-md bg-second px-3 py-1 font-bold text-coal">{{ m.state === 'Not started' ? matchLine(m) : ['Live', m.state, RUNNING.includes(m.state) && `${m.minute} min`].filter(Boolean).join(', ') }}</span>
 				<span class="my-6 grid grid-cols-[minmax(0,1fr)_150px_minmax(0,1fr)] items-center gap-2">
-					<span class="wide break-words text-[21px]">{{ m.name_a }}</span>
-					<span class="wide rounded-xl bg-coal pb-2 pt-5 text-[78px] leading-none">{{ scoreLine(m) }}</span>
-					<span class="wide break-words text-[21px]">{{ m.name_b }}</span>
+					<span class="wide break-words text-[21px]"><ClubLogo :src="m.logo_a" :size="60" class="mx-auto mb-2" />{{ m.name_a }}</span>
+					<span class="wide rounded-xl border-2 border-line bg-white pb-2 text-main pt-5 text-[78px] leading-none">{{ scoreLine(m) }}</span>
+					<span class="wide break-words text-[21px]"><ClubLogo :src="m.logo_b" :size="60" class="mx-auto mb-2" />{{ m.name_b }}</span>
 				</span>
 				<span class="block">
 					<template v-if="m.last_goal">Last goal: {{ m.last_goal.name }}, {{ m.last_goal.minute }} min. </template>
-					<span class="font-bold underline">Match details</span>
+					<span class="font-bold text-main underline">Match details</span>
 				</span>
 			</router-link>
 		</template>
@@ -27,7 +27,7 @@
 				<p v-if="!shown.length" class="py-3 text-muted">No matches here yet.</p>
 			</div>
 		</template>
-		<router-link v-if="app.season?.registration === 'open' && !app.me.branch" to="/register" class="mt-auto flex min-h-[52px] items-center justify-center rounded-lg border-2 border-main text-[18px] font-bold text-main">Register your branch</router-link>
+		<router-link v-if="app.season?.registration === 'open' && !app.me.unit" to="/unit" class="mt-auto flex min-h-[52px] items-center justify-center rounded-lg border-2 border-main text-[18px] font-bold text-main">Register your unit's teams</router-link>
 	</PhonePage>
 </template>
 
@@ -35,6 +35,7 @@
 import { computed, ref, watch } from 'vue'
 import { app, clock, day, get, isLive, matchLine, RUNNING, scoreLine } from '@/api'
 import { usePoll } from '@/poll'
+import ClubLogo from '@/components/ClubLogo.vue'
 import Field from '@/components/Field.vue'
 import MatchRow from '@/components/MatchRow.vue'
 import PhonePage from '@/components/PhonePage.vue'
@@ -72,7 +73,7 @@ const when = computed(() => [day(app.season.match_date), clock(app.season.kickof
 
 <style scoped>
 .pitch {
-	background: repeating-linear-gradient(90deg, transparent 0 65px, rgb(0 0 0 / 0.07) 65px 130px);
+	background: repeating-linear-gradient(90deg, transparent 0 65px, rgb(255 255 255 / 0.55) 65px 130px);
 }
 .pitch::before {
 	content: '';
@@ -82,7 +83,7 @@ const when = computed(() => [day(app.season.match_date), clock(app.season.kickof
 	width: 190px;
 	height: 190px;
 	translate: -50% -50%;
-	border: 2px solid rgb(255 255 255 / 0.35);
+	border: 2px solid #fff;
 	border-radius: 50%;
 }
 .pitch > * {

@@ -3,13 +3,14 @@
 	<template v-if="data">
 		<h1 class="mb-4">{{ waiting ? `${waiting} ${waiting === 1 ? 'team' : 'teams'} to check` : 'No teams waiting' }}</h1>
 		<p v-if="data.draw_confirmed" class="mb-4 rounded-lg bg-soft p-4">The draw is confirmed, so teams cannot be sent back now.</p>
-		<p v-if="!data.teams.length" class="text-muted">Teams come here after a branch is approved.</p>
+		<p v-if="!data.teams.length" class="text-muted">Teams come here after a unit is approved.</p>
 		<details v-for="t in sorted" :key="t.name" class="border-b border-line" :open="t.status === 'Submitted'">
-			<summary class="flex min-h-[60px] cursor-pointer flex-wrap items-center gap-x-4 py-2"><span class="text-[20px] font-bold">{{ t.team_name }}</span><span class="text-muted">{{ t.branch }}, {{ t.players.length }} of {{ data.players_per_team }} players</span><span class="ml-auto font-bold" :class="t.status === 'Correction' ? 'text-bad' : 'text-main'">{{ { Draft: 'Not submitted', Submitted: 'To check', Correction: 'Correction', Confirmed: 'Confirmed' }[t.status] }}</span></summary>
+			<summary class="flex min-h-[60px] cursor-pointer flex-wrap items-center gap-x-4 py-2"><ClubLogo :src="t.club_logo" :size="44" /><span class="text-[20px] font-bold">{{ t.team_name }}</span><span class="text-muted">{{ t.unit }}, {{ t.players.length }} of {{ data.players_per_team }} members</span><span class="ml-auto font-bold" :class="t.status === 'Correction' ? 'text-bad' : 'text-main'">{{ { Draft: 'Not submitted', Submitted: 'To check', Correction: 'Correction', Confirmed: 'Confirmed' }[t.status] }}</span></summary>
 			<div class="pb-6">
-				<div class="relative overflow-x-auto"><table class="data min-w-[820px]"><thead><tr><th>No.</th><th>Player</th><th>Date of birth</th><th>Mobile</th><th>ID</th><th>Files</th></tr></thead><tbody><tr v-for="p in t.players" :key="p.name"><td class="font-extrabold text-main">{{ p.jersey_no }}</td><th scope="row" class="font-bold">{{ p.full_name }}</th><td>{{ day(p.date_of_birth) }}</td><td>{{ p.mobile }}</td><td>{{ p.id_type }}<br />{{ p.id_type === 'Aadhaar' ? `ending ${p.id_number}` : p.id_number }}</td><td><a v-if="p.photo" :href="p.photo" target="_blank" rel="noopener" class="link">Photo</a> <a v-if="p.id_proof" :href="p.id_proof" target="_blank" rel="noopener" class="link ml-3">ID proof</a></td></tr></tbody></table></div>
+				<p class="mb-2">Manager {{ t.manager_name }}, <a class="link" :href="`tel:${t.manager_mobile}`">{{ t.manager_mobile }}</a>, <a class="link break-all" :href="`mailto:${t.manager_email}`">{{ t.manager_email }}</a></p>
+				<div class="relative overflow-x-auto"><table class="data min-w-[820px]"><thead><tr><th>No.</th><th>Member</th><th>Date of birth</th><th>Mobile</th><th>ID</th><th>Files</th></tr></thead><tbody><tr v-for="p in t.players" :key="p.name"><td class="font-extrabold text-main">{{ p.jersey_no }}</td><th scope="row" class="font-bold">{{ p.full_name }}</th><td>{{ day(p.date_of_birth) }}</td><td>{{ p.mobile }}</td><td>{{ p.id_type }}<br />{{ p.id_type === 'Aadhaar' ? `ending ${p.id_number}` : p.id_number }}</td><td><a v-if="p.photo" :href="p.photo" target="_blank" rel="noopener" class="link">Photo</a> <a v-if="p.id_proof" :href="p.id_proof" target="_blank" rel="noopener" class="link ml-3">ID proof</a></td></tr></tbody></table></div>
 				<div v-if="['Submitted', 'Confirmed'].includes(t.status) && !data.draw_confirmed" class="mt-4 flex max-w-[640px] flex-col gap-3">
-					<Field v-model="notes[t.name]" type="textarea" label="Note to the branch, if something is wrong" />
+					<Field v-model="notes[t.name]" type="textarea" label="Note emailed to the manager and the unit, if something is wrong" />
 					<div class="flex flex-wrap gap-3"><AppButton v-if="t.status === 'Submitted'" :loading="busy" @click="review(t, 'Confirmed')">Confirm team</AppButton><AppButton look="bad" :disabled="!notes[t.name]?.trim()" :loading="busy" @click="review(t, 'Correction')">Send back for correction</AppButton></div>
 				</div>
 			</div>
@@ -21,6 +22,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { day, get, message, run } from '@/api'
 import AppButton from '@/components/AppButton.vue'
+import ClubLogo from '@/components/ClubLogo.vue'
 import Field from '@/components/Field.vue'
 
 const data = ref(null)

@@ -9,7 +9,7 @@
 				<AppButton v-else-if="!started" look="line" :loading="busy" @click="reopen">Change groups</AppButton>
 			</div>
 		</div>
-		<p v-if="!d.confirmed" class="mb-5 rounded-lg px-4 py-3 font-semibold" :class="problem ? 'bg-bad text-white' : 'bg-second'" role="status">{{ problem || `${d.teams.length} confirmed teams.${d.waiting ? ` ${d.waiting} more are not confirmed yet and will not be in the draw.` : ''}` }}</p>
+		<p v-if="!d.confirmed" class="mb-5 rounded-lg px-4 py-3 font-semibold" :class="problem ? 'bg-bad text-white' : 'bg-glow'" role="status">{{ problem || `${d.teams.length} confirmed teams.${d.waiting ? ` ${d.waiting} more are not confirmed yet and will not be in the draw.` : ''}` }}</p>
 		<section v-for="u in d.undecided" :key="u.group" class="mb-6 rounded-lg border-2 border-bad p-5">
 			<h2>Group {{ u.group }}: draw lots</h2>
 			<p class="my-2">These teams are level on points and goals. Draw lots, then put them in order. The first is above the others.</p>
@@ -53,8 +53,8 @@ const problem = computed(() => {
 	for (const g of columns.value) {
 		if (g.teams.length < 2) return `Group ${g.name} needs at least 2 teams.`
 		for (const t of g.teams) {
-			const all = d.value.teams.filter((x) => x.branch === t.branch).length
-			if (all <= d.value.group_names.length && g.teams.filter((x) => x.branch === t.branch).length > 1) return `${t.branch} has more than one team in Group ${g.name}. Move one to continue.`
+			const all = d.value.teams.filter((x) => x.unit === t.unit).length
+			if (all <= d.value.group_names.length && g.teams.filter((x) => x.unit === t.unit).length > 1) return `${t.unit} has more than one team in Group ${g.name}. Move one to continue.`
 		}
 	}
 	return ''
@@ -73,7 +73,7 @@ async function change(method, params, done) {
 	return out
 }
 async function make() {
-	const text = grouped.value ? 'This makes all matches and points tables, and emails every branch its group.' : 'This makes all matches of the season.'
+	const text = grouped.value ? 'This makes all matches and points tables, and emails every unit its group.' : 'This makes all matches of the season.'
 	if (await confirm({ title: 'Confirm the draw?', message: text, confirmLabel: 'Confirm' })) change('confirm_draw', {}, 'Matches are ready')
 }
 async function reopen() {

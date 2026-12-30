@@ -4,6 +4,9 @@ import frappeUIPreset, { content } from 'frappe-ui/tailwind'
 const colors = {
 	main: 'var(--main)',
 	second: 'var(--second)',
+	// Light tints of the two season colours, see style.css
+	mist: 'var(--mist)',
+	glow: 'var(--glow)',
 	coal: '#14251b',
 	muted: '#45594c',
 	line: '#cddbce',
