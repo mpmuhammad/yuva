@@ -28,7 +28,8 @@ def registrations():
 		order_by="unit",
 	)  # fmt: skip
 	contacts = {
-		u.name: u for u in frappe.get_all("Yuva Unit", fields=["name", "secretary_name", "mobile", "email"])
+		u.name: u
+		for u in frappe.get_all("Yuva Unit", fields=["name", "secretary_name", "mobile", "email", "user"])
 	}
 	clubs = frappe.get_all(
 		"Yuva Registration Team",
@@ -48,7 +49,7 @@ def registrations():
 	teams = frappe.get_all("Yuva Team", {"season": season.name}, ["name", "registration"])
 	for r in rows:
 		unit = contacts[r.unit]
-		r.email = unit.email
+		r.email = unit.email if unit.user else None
 		if not r.secretary_name:
 			r.update(
 				secretary_name=unit.secretary_name, secretary_mobile=unit.mobile, secretary_email=unit.email
@@ -70,6 +71,16 @@ def verify(name: str, fee_status: str, affidavit_status: str, note: str | None =
 		frappe.throw(_("The unit has not sent the affidavit yet."))
 	doc.update({"fee_status": fee_status, "affidavit_status": affidavit_status, "correction_note": note})
 	doc.save()
+	return registrations()
+
+
+@frappe.whitelist(methods=["POST"])
+def remove_interest(name: str):
+	"""The form is open to everyone, so a wrong or false one can be removed. The unit can then send again."""
+	access.require_committee()
+	if frappe.db.get_value("Yuva Unit Registration", name, "status") == "Approved":
+		frappe.throw(_("This unit is already approved."))
+	frappe.delete_doc("Yuva Unit Registration", name, ignore_permissions=True)
 	return registrations()
 
 
@@ -207,11 +218,15 @@ def units():
 
 @frappe.whitelist(methods=["POST"])
 def save_unit(
-	unit_name: str, secretary_name: str, email: str, mobile: str, name: str | None = None, enabled: int = 1
+	unit_name: str,
+	secretary_name: str | None = None,
+	email: str | None = None,
+	mobile: str | None = None,
+	name: str | None = None,
+	enabled: int = 1,
 ):
-	"""Add a unit, or change one. The unit's user is made from its email."""
+	"""Add a unit, or change one. A unit gets its login when its interest is approved."""
 	access.require_committee()
-	new = not name
 	doc = (
 		frappe.get_doc("Yuva Unit", name)
 		if name
@@ -220,7 +235,7 @@ def save_unit(
 	old_email = doc.email
 	doc.update({"secretary_name": secretary_name, "email": email, "mobile": mobile, "enabled": enabled})
 	doc.save()
-	if doc.enabled and (new or doc.email != old_email):
+	if doc.enabled and doc.user and doc.email != old_email:
 		invite(doc)
 	return units()
 
@@ -230,7 +245,7 @@ def invite_unit(name: str):
 	access.require_committee()
 	doc = frappe.get_doc("Yuva Unit", name)
 	if not doc.user or not doc.enabled:
-		frappe.throw(_("Save an email for this unit first."))
+		frappe.throw(_("This unit gets its login when its interest is approved."))
 	invite(doc)
 	return {"ok": True}
 
@@ -240,7 +255,7 @@ def invite(unit):
 		unit.name,
 		_("Sign in for {0}").format(unit.unit_name),
 		[
-			_("{0} can now show interest in the football league.").format(unit.unit_name),
+			_("This is the login of {0} for the football league.").format(unit.unit_name),
 			mail.first_time(unit.email),
 		],
 		_("Open your unit page"),

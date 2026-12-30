@@ -6,7 +6,8 @@ Built for Frappe v16 with Vue 3 and [Frappe UI](https://ui.frappe.io).
 | Who | Page | How they sign in |
 | --- | --- | --- |
 | Public | `/league` | No sign-in |
-| Unit | `/league/unit` | Frappe login page, `/login` |
+| Unit, showing interest | `/league/register` | No sign-in |
+| Unit, after approval | `/league/unit` | Frappe login page, `/login` |
 | Team | `/league/team/<key>` | The team's own link or QR code, no sign-in |
 | Scorer | `/league/score` | Frappe login page, `/login` |
 | Match committee | `/league/committee` | Frappe login page, `/login` |
@@ -24,13 +25,13 @@ bench build --app yuva
 1. Set up an outgoing **Email Account** in Desk and make it the default. Without it nobody can set a password.
 2. Give the committee members the role **Match Committee**.
 3. Open `/league/committee/settings` and make the first season.
-4. Open **Units** and add each unit with its secretary, email and phone. This makes the unit's user and emails the login page. The first time, the unit chooses **Forgot password?** there to set its password.
+4. Open **Units** and add the name of each unit. Share the registration form link or QR code shown there.
 
 ## How a season runs
 
-1. A unit signs in and shows interest in one form: the president and secretary, the club name of each team and its manager if there is one, the payment details with a screenshot, and the signed affidavit.
-2. Papers that were not ready can be added later. The committee is told when everything is here.
-3. The committee accepts both, or sends them back with a note. Accepting makes a registration link and QR code for each team, and emails every link to the unit, the president and the secretary, and to each manager their own team's link.
+1. A unit opens the form, chooses its name and shows interest, without a login: the president and secretary, the club name of each team and its manager if there is one, the payment details with a screenshot, and the signed affidavit.
+2. The president and secretary get a private link by email. With it they see the status, add papers that were not ready, or correct something. The committee is told when everything is here.
+3. The committee accepts both, or sends them back with a note. Accepting makes the unit's login from the secretary's email, and a registration link and QR code for each team, and emails every link to the unit, the president and the secretary, and to each manager their own team's link.
 4. Whoever opens a team's link or scans its QR code adds that team's members, and submits the team. The committee checks the IDs and confirms.
 5. The committee draws the groups and confirms them. This makes all matches, including the knockout.
 6. Scorers enter goals and cards. The public pages refresh every 10 seconds.

@@ -35,8 +35,16 @@ def my_unit():
 	return frappe.get_doc("Yuva Unit", name)
 
 
-def my_registration(throw=True):
-	"""This season's registration of the signed-in unit."""
+def my_registration(throw=True, token=None):
+	"""This season's registration: the one behind a private link, or the one of the signed-in unit."""
+	if token:
+		values = {"link_token": token, "season": active_season().name}
+		name = frappe.db.get_value("Yuva Unit Registration", values) if len(token) == 40 else None
+		if not name:
+			frappe.throw(
+				_("This link does not work any more. Contact the committee."), frappe.PermissionError
+			)
+		return frappe.get_doc("Yuva Unit Registration", name)
 	name = frappe.db.get_value(
 		"Yuva Unit Registration", {"season": active_season().name, "unit": my_unit().name}
 	)
