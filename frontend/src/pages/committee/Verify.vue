@@ -3,7 +3,7 @@
 	<div v-if="rows" class="flex flex-wrap items-start gap-8">
 		<section class="min-w-0 flex-[999_1_560px]">
 			<h1 class="mb-4">{{ waiting === 0 ? 'No units waiting' : waiting === 1 ? '1 unit to check' : `${waiting} units to check` }}</h1>
-			<div class="mb-3 flex flex-wrap gap-2"><button v-for="f in filters" :key="f.value" type="button" class="min-h-[44px] rounded-lg border border-coal px-4 font-semibold" :class="filter === f.value && 'bg-coal text-white'" :aria-pressed="filter === f.value" @click="filter = f.value">{{ f.label }}</button></div>
+			<div class="mb-3 flex flex-wrap gap-2"><button v-for="f in filters" :key="f.value" type="button" class="min-h-[44px] rounded-lg border border-main px-4 font-semibold" :class="filter === f.value ? 'bg-main text-white' : 'text-main'" :aria-pressed="filter === f.value" @click="filter = f.value">{{ f.label }}</button></div>
 			<div class="relative overflow-x-auto">
 				<table class="data min-w-[620px]">
 					<thead><tr><th>Unit</th><th>Teams</th><th>Fee</th><th>Affidavit</th><th>Members</th><th><span class="sr-only">Open</span></th></tr></thead>

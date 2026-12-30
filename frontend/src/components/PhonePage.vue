@@ -7,12 +7,12 @@
 				<div class="font-semibold text-main">Season {{ app.season.season_number }}</div>
 			</div>
 		</header>
-		<div v-if="title || $slots.top" class="bg-main px-5 pb-5 pt-2 text-white">
-			<router-link v-if="back" :to="back" class="inline-flex min-h-[44px] items-center font-semibold underline">{{ backLabel }}</router-link>
-			<h1 v-if="title" :class="!back && 'pt-3'">{{ title }}</h1>
+		<div v-if="title || $slots.top" class="bg-mist px-5 pb-5 pt-2">
+			<router-link v-if="back" :to="back" class="inline-flex min-h-[44px] items-center font-semibold text-main underline">{{ backLabel }}</router-link>
+			<h1 v-if="title" class="text-main" :class="!back && 'pt-3'">{{ title }}</h1>
 			<slot name="top" />
 		</div>
-		<div v-if="bar" class="bg-second px-5 py-2.5 text-[15px] font-semibold" role="status">{{ bar }}</div>
+		<div v-if="bar" class="bg-glow px-5 py-2.5 text-[15px] font-semibold" role="status">{{ bar }}</div>
 		<main class="flex flex-1 flex-col gap-5 px-5 py-5"><slot /></main>
 		<footer class="flex flex-wrap gap-x-5 gap-y-1 border-t border-line px-5 py-3 text-[15px]">
 			<router-link to="/" class="link py-2">Live scores</router-link>

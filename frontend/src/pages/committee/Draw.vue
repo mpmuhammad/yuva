@@ -9,7 +9,7 @@
 				<AppButton v-else-if="!started" look="line" :loading="busy" @click="reopen">Change groups</AppButton>
 			</div>
 		</div>
-		<p v-if="!d.confirmed" class="mb-5 rounded-lg px-4 py-3 font-semibold" :class="problem ? 'bg-bad text-white' : 'bg-second'" role="status">{{ problem || `${d.teams.length} confirmed teams.${d.waiting ? ` ${d.waiting} more are not confirmed yet and will not be in the draw.` : ''}` }}</p>
+		<p v-if="!d.confirmed" class="mb-5 rounded-lg px-4 py-3 font-semibold" :class="problem ? 'bg-bad text-white' : 'bg-glow'" role="status">{{ problem || `${d.teams.length} confirmed teams.${d.waiting ? ` ${d.waiting} more are not confirmed yet and will not be in the draw.` : ''}` }}</p>
 		<section v-for="u in d.undecided" :key="u.group" class="mb-6 rounded-lg border-2 border-bad p-5">
 			<h2>Group {{ u.group }}: draw lots</h2>
 			<p class="my-2">These teams are level on points and goals. Draw lots, then put them in order. The first is above the others.</p>

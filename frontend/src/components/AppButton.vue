@@ -23,6 +23,5 @@ const LOOKS = {
 	main: '!bg-main !text-white hover:!brightness-90',
 	line: '!bg-white !text-main !border-2 !border-main hover:!bg-soft',
 	bad: '!bg-white !text-bad !border-2 !border-bad hover:!bg-red-50',
-	dark: '!bg-coal !text-white hover:!opacity-90',
 }
 </script>
