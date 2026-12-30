@@ -6,7 +6,7 @@ from frappe.utils import add_days, today
 from PIL import Image
 from pypdf import PdfWriter
 
-from yuva.api import auth, branch, committee, public, scorer
+from yuva.api import auth, committee, public, scorer, team, unit
 from yuva.league import access, files, fixtures
 
 
@@ -33,7 +33,9 @@ class TestLeague(IntegrationTestCase):
 			"Yuva Scorer",
 			"Yuva Player",
 			"Yuva Team",
-			"Yuva Branch Registration",
+			"Yuva Registration Team",
+			"Yuva Unit Registration",
+			"Yuva Unit",
 			"Yuva Season",
 		):
 			frappe.db.delete(dt)
@@ -50,7 +52,9 @@ class TestLeague(IntegrationTestCase):
 			registration_closes=add_days(today(), 5),
 		).insert()
 		for n in range(1, 7):
-			committee.add_named("Yuva Branch", "branch_name", f"T Branch {n}")
+			committee.save_unit(
+				f"T Unit {n}", f"Secretary {n}", f"yuva-unit{n}@example.com", f"98470000{n:02d}"
+			)
 		self.n = 0
 		committee_user = "yuva-committee@example.com"
 		if not frappe.db.exists("User", committee_user):
@@ -69,15 +73,26 @@ class TestLeague(IntegrationTestCase):
 	def as_user(self, user):
 		frappe.set_user(user)
 
+	def clubs(self, no, teams):
+		return [
+			dict(
+				club_name=f"Club {no}{x}",
+				manager_name=f"Manager {no}{x}",
+				manager_email=f"yuva-manager{no}{x}@example.com".lower(),
+				manager_mobile="9847011111",
+			)
+			for x in "ABC"[:teams]
+		]
+
 	def register(self, no, teams=1):
-		self.as_user("Guest")
-		email = f"yuva-branch{no}@example.com"
-		branch.register(f"T Branch {no}", f"Secretary {no}", f"98470000{no:02d}", email, teams)
+		email = f"yuva-unit{no}@example.com"
+		self.as_user(email)
+		unit.show_interest(self.clubs(no, teams))
 		return email
 
 	def papers(self, email, utr):
 		self.as_user(email)
-		branch.save_payment(utr)
+		unit.save_payment(utr)
 		doc = access.my_registration()
 		files.save(doc, "payment_proof", "pay.jpg", jpg(int(utr[-4:])))
 		files.save(doc, "affidavit", "aff.pdf", pdf(int(utr[-4:])))
@@ -91,19 +106,25 @@ class TestLeague(IntegrationTestCase):
 		committee.verify(name, "Accepted", "Accepted")
 		return email
 
-	def fill(self, email):
+	def tokens(self, email):
 		self.as_user(email)
+		return [t["link"].rsplit("/", 1)[1] for t in unit.mine()["teams"]]
+
+	def fill(self, email):
+		tokens = self.tokens(email)
+		self.as_user("Guest")
 		names = []
-		for t in branch.mine()["teams"]:
+		for token in tokens:
+			name = frappe.db.get_value("Yuva Team", {"link_token": token})
 			for j in range(1, 4):
 				self.n += 1
-				out = branch.save_player(t["name"], j, self.player())
-				p = frappe.get_doc("Yuva Player", out["players"][j - 1]["name"])
+				team.save_member(token, j, self.player())
+				p = frappe.get_doc("Yuva Player", {"team": name, "jersey_no": j})
 				files.save(p, "photo", "p.jpg", jpg(self.n))
 				files.save(p, "id_proof", "i.pdf", pdf(self.n))
 				p.save(ignore_permissions=True)
-			branch.submit_team(t["name"])
-			names.append(t["name"])
+			self.assertEqual(team.submit(token)["status"], "Submitted")
+			names.append(name)
 		self.as_user(self.committee)
 		for t in names:
 			committee.review_team(t, "Confirmed")
@@ -132,17 +153,46 @@ class TestLeague(IntegrationTestCase):
 
 	# registration
 
-	def test_registration_rules(self):
-		self.register(1, 2)
+	def test_interest_rules(self):
+		email = self.register(1, 2)
+		self.assertEqual(unit.mine()["fee_total"], 1000)
+		unit.show_interest(self.clubs(1, 1))
+		self.assertEqual(unit.mine()["fee_total"], 500)
 		with self.assertRaises(frappe.ValidationError):
-			self.register(1)
+			unit.show_interest(self.clubs(1, 3))
 		with self.assertRaises(frappe.ValidationError):
-			self.register(2, 3)
+			unit.show_interest([self.clubs(1, 1)[0] | {"manager_mobile": "12345"}])
+		with self.assertRaises(frappe.ValidationError):
+			unit.show_interest([self.clubs(1, 1)[0], self.clubs(1, 1)[0]])
+		self.papers(email, "123456789012")
+		with self.assertRaises(frappe.ValidationError):
+			unit.show_interest(self.clubs(1, 2))
+		self.as_user("yuva-unit2@example.com")
+		with self.assertRaises(frappe.ValidationError):
+			unit.show_interest(self.clubs(1, 1))
 		self.as_user("Guest")
-		with self.assertRaises(frappe.ValidationError):
-			branch.register("T Branch 3", "S", "12345", "x3@example.com", 1)
 		with self.assertRaises(frappe.PermissionError):
-			branch.mine()
+			unit.mine()
+
+	def test_unit_master(self):
+		self.assertEqual(frappe.db.get_value("Yuva Unit", "T Unit 1", "user"), "yuva-unit1@example.com")
+		self.assertIn(access.UNIT, frappe.get_roles("yuva-unit1@example.com"))
+		self.as_user(self.committee)
+		with self.assertRaises(frappe.ValidationError):
+			committee.save_unit("T Unit 9", "S", "yuva-unit1@example.com", "9847000099")
+		committee.save_unit("T Unit 1", "New", "yuva-new1@example.com", "9847000001", name="T Unit 1")
+		self.as_user("yuva-unit1@example.com")
+		with self.assertRaises(frappe.PermissionError):
+			unit.mine()
+		self.as_user("yuva-new1@example.com")
+		self.assertEqual(unit.mine()["unit"], "T Unit 1")
+		self.as_user(self.committee)
+		committee.save_unit(
+			"T Unit 1", "New", "yuva-new1@example.com", "9847000001", name="T Unit 1", enabled=0
+		)
+		self.as_user("yuva-new1@example.com")
+		with self.assertRaises(frappe.PermissionError):
+			unit.mine()
 
 	def test_closed_registration(self):
 		self.season.reload().update({"registration_closes": add_days(today(), -1)})
@@ -153,20 +203,20 @@ class TestLeague(IntegrationTestCase):
 	def test_correction_then_approval(self):
 		email = self.register(1, 2)
 		name = self.papers(email, "123456789012")
-		self.assertEqual(frappe.db.get_value("Yuva Branch Registration", name, "status"), "Checking")
+		self.assertEqual(frappe.db.get_value("Yuva Unit Registration", name, "status"), "Checking")
 		self.as_user(self.committee)
 		with self.assertRaises(frappe.ValidationError):
 			committee.verify(name, "Accepted", "Correction")
 		committee.verify(name, "Accepted", "Correction", "Signature is missing")
 		self.as_user(email)
-		self.assertEqual(branch.mine()["status"], "Correction")
+		self.assertEqual(unit.mine()["status"], "Correction")
 		with self.assertRaises(frappe.ValidationError):
-			branch.save_payment("999999999999")
+			unit.save_payment("999999999999")
 		self.as_user(self.committee)
 		committee.verify(name, "Accepted", "Accepted")
 		self.as_user(email)
-		mine = branch.mine()
-		self.assertEqual([t["letter"] for t in mine["teams"]], ["A", "B"])
+		mine = unit.mine()
+		self.assertEqual([t["club_name"] for t in mine["teams"]], ["Club 1A", "Club 1B"])
 		self.assertTrue(mine["team_code"])
 
 	def test_transaction_number_used_once(self):
@@ -174,29 +224,95 @@ class TestLeague(IntegrationTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			self.papers(self.register(2), "123456789012")
 
-	def test_branch_cannot_touch_others(self):
+	def test_unit_cannot_touch_others(self):
 		one, two = self.approve(1), self.approve(2)
 		self.as_user(one)
-		theirs = branch.mine()["teams"][0]["name"]
-		self.n = 1
-		out = branch.save_player(theirs, 1, self.player())
-		player = out["players"][0]["name"]
+		theirs = unit.mine()["teams"][0]["name"]
 		self.as_user(two)
 		for call in (
-			lambda: branch.save_player(theirs, 1, self.player()),
-			lambda: branch.save_team_name(theirs, "X"),
-			lambda: branch.remove_player(player),
-			lambda: branch.submit_team(theirs),
+			lambda: unit.new_link(theirs),
+			lambda: unit.email_link(theirs),
+			lambda: unit.set_manager(theirs, "X", "x@example.com", "9847000000"),
 			committee.registrations,
 			committee.teams,
+			committee.units,
 			committee.random_draw,
 			lambda: committee.verify("x", "Accepted", "Accepted"),
 			scorer.matches,
 		):
 			with self.assertRaises(frappe.PermissionError):
 				call()
-		for dt in ("Yuva Player", "Yuva Branch Registration", "Yuva Team"):
+		for dt in ("Yuva Player", "Yuva Unit Registration", "Yuva Team", "Yuva Unit"):
 			self.assertFalse(frappe.has_permission(dt, "read"))
+
+	def test_link_opens_only_its_own_team(self):
+		one, two = self.tokens(self.approve(1, 2))
+		self.assertEqual(len(one), 40)
+		self.as_user("Guest")
+		self.n = 1
+		team.save_member(one, 1, self.player())
+		self.assertEqual(len(team.get(one)["members"]), 1)
+		self.assertEqual(team.get(two)["members"], [])
+		for bad in ("", "x" * 40, one[:-1], "%" * 40):
+			with self.assertRaises(frappe.PermissionError):
+				team.get(bad)
+		with self.assertRaises(frappe.ValidationError):
+			team.remove_member(two, 1)
+
+	def test_link_gives_back_no_private_details(self):
+		token = self.tokens(self.approve(1))[0]
+		self.as_user("Guest")
+		self.n = 7
+		out = frappe.as_json(team.save_member(token, 1, self.player()))
+		for secret in ("9847012345", "ABC0000007", "2000-01-08", "/private/", "yuva-manager", token):
+			self.assertNotIn(secret, out)
+		# An empty field keeps what is saved.
+		team.save_member(token, 1, {"full_name": "New Name", "id_type": "Voter ID", "consent": 1})
+		saved = frappe.get_doc("Yuva Player", {"full_name": "New Name"})
+		self.assertEqual((saved.mobile, saved.id_number), ("9847012345", "ABC0000007"))
+		with self.assertRaises(frappe.ValidationError):
+			team.save_member(token, 1, {"id_type": "Aadhaar", "consent": 1})
+
+	def test_new_link_stops_the_old_one(self):
+		email = self.approve(1)
+		old = self.tokens(email)[0]
+		unit.new_link(unit.mine()["teams"][0]["name"])
+		middle = self.tokens(email)[0]
+		unit.set_manager(unit.mine()["teams"][0]["name"], "Other", "yuva-other@example.com", "9847022222")
+		new = self.tokens(email)[0]
+		self.as_user("Guest")
+		for dead in (old, middle):
+			with self.assertRaises(frappe.PermissionError):
+				team.get(dead)
+		self.assertEqual(team.get(new)["manager_name"], "Other")
+
+	def test_no_link_before_approval_and_no_change_after_submit(self):
+		email = self.register(1)
+		self.assertEqual(unit.mine()["teams"], [])
+		self.papers(email, "123456789012")
+		self.as_user(self.committee)
+		committee.verify("REG-Season 2-T Unit 1", "Accepted", "Accepted")
+		token = self.tokens(email)[0]
+		self.fill(email)
+		self.as_user("Guest")
+		self.assertEqual(team.get(token)["status"], "Confirmed")
+		for call in (
+			lambda: team.save_member(token, 1, self.player()),
+			lambda: team.remove_member(token, 1),
+			lambda: team.submit(token),
+		):
+			with self.assertRaises(frappe.ValidationError):
+				call()
+
+	def test_files_added_with_the_link_are_private(self):
+		self.fill(self.approve(1))
+		f = frappe.get_doc(
+			"File", {"attached_to_doctype": "Yuva Player", "attached_to_field": "id_proof", "owner": "Guest"}
+		)
+		self.assertTrue(f.is_private)
+		self.assertFalse(f.has_permission("read", user="Guest"))
+		self.assertFalse(f.has_permission("read", user="yuva-unit1@example.com"))
+		self.assertTrue(f.has_permission("read", user=self.committee))
 
 	def test_every_committee_call_is_protected(self):
 		self.as_user(self.approve(1))
@@ -211,7 +327,7 @@ class TestLeague(IntegrationTestCase):
 
 	def test_private_files(self):
 		one, two = self.approve(1), self.approve(2)
-		name = frappe.db.get_value("Yuva Branch Registration", {"email": one})
+		name = frappe.db.get_value("Yuva Unit Registration", {"unit": "T Unit 1"})
 		f = frappe.get_doc("File", {"attached_to_name": name, "attached_to_field": "affidavit"})
 		self.assertTrue(f.is_private)
 		self.assertTrue(f.has_permission("read", user=one))
@@ -232,11 +348,11 @@ class TestLeague(IntegrationTestCase):
 				files.check(field, content)
 		self.assertEqual(files.check("id_proof", pdf(1)), "pdf")
 
-	def test_player_rules(self):
-		self.as_user(self.approve(1, 2))
-		a, b = [t["name"] for t in branch.mine()["teams"]]
+	def test_member_rules(self):
+		a, b = self.tokens(self.approve(1, 2))
+		self.as_user("Guest")
 		self.n = 1
-		branch.save_player(a, 1, self.player())
+		team.save_member(a, 1, self.player())
 		for bad in (
 			self.player(),
 			self.player(id_number="XYZ1234567"),
@@ -244,19 +360,17 @@ class TestLeague(IntegrationTestCase):
 			self.player(
 				full_name="Q", date_of_birth="1998-01-01", id_type="Aadhaar", id_number="123456789012"
 			),
+			self.player(full_name="", date_of_birth="1997-01-01", id_number="ABC7654321"),
 		):
 			with self.assertRaises(frappe.ValidationError):
-				branch.save_player(b, 1, bad)
-		branch.save_player(
-			a, 2, self.player(full_name="P2", date_of_birth="1990-02-02", id_type="Aadhaar", id_number="1234")
-		)
-		branch.save_player(
-			b, 1, self.player(full_name="P3", date_of_birth="1991-02-02", id_type="Aadhaar", id_number="1234")
-		)
+				team.save_member(b, 1, bad)
+		four = dict(id_type="Aadhaar", id_number="1234")
+		team.save_member(a, 2, self.player(full_name="P2", date_of_birth="1990-02-02", **four))
+		team.save_member(b, 1, self.player(full_name="P3", date_of_birth="1991-02-02", **four))
 		with self.assertRaises(frappe.ValidationError):
-			branch.submit_team(a)
+			team.submit(a)
 		with self.assertRaises(frappe.ValidationError):
-			branch.save_player(
+			team.save_member(
 				a, 4, self.player(full_name="P4", date_of_birth="1992-02-02", id_number="ABC9999999")
 			)
 
@@ -277,9 +391,9 @@ class TestLeague(IntegrationTestCase):
 		self.assertEqual(len(out["matches"]), 12)
 		by_group = {}
 		for t in out["teams"]:
-			by_group.setdefault(t.group_name, []).append(t.branch)
-		for branches in by_group.values():
-			self.assertEqual(len(branches), len(set(branches)))
+			by_group.setdefault(t.group_name, []).append(t.unit)
+		for units in by_group.values():
+			self.assertEqual(len(units), len(set(units)))
 		rank = {t.name: i for i, t in enumerate(out["teams"])}
 		for m in group:
 			self.play(m.name, *((2, 0) if rank[m.team_a] < rank[m.team_b] else (0, 2)))
@@ -344,9 +458,9 @@ class TestLeague(IntegrationTestCase):
 		self.assertEqual([m.stage for m in out["matches"]], ["Semi-final", "Semi-final", "Final"])
 		first = out["matches"][0]
 		self.assertTrue(first.team_a and first.team_b)
-		branch_of = {t.name: t.branch for t in out["teams"]}
+		unit_of = {t.name: t.unit for t in out["teams"]}
 		for m in out["matches"][:2]:
-			self.assertNotEqual(branch_of[m.team_a], branch_of[m.team_b])
+			self.assertNotEqual(unit_of[m.team_a], unit_of[m.team_b])
 
 	def test_scorer_scope(self):
 		out = self.full_season()
@@ -433,5 +547,6 @@ class TestLeague(IntegrationTestCase):
 		self.assertEqual(frappe.db.count("Yuva Season", {"is_active": 1}), 1)
 
 	def test_sign_in_link(self):
-		email = self.register(1)
+		email = "yuva-unit1@example.com"
+		self.as_user("Guest")
 		self.assertEqual(auth.send_link("nobody@example.com"), auth.send_link(email))

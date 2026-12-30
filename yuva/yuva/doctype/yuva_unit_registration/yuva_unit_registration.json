@@ -2,22 +2,20 @@
  "actions": [],
  "allow_bulk_edit": 1,
  "allow_rename": 1,
- "autoname": "format:REG-{season}-{branch}",
+ "autoname": "format:REG-{season}-{unit}",
  "creation": "2026-12-30 16:29:14.766345",
  "doctype": "DocType",
  "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
   "season",
-  "branch",
+  "unit",
   "status",
   "team_count",
   "team_code",
   "c1",
-  "secretary_name",
-  "mobile",
-  "email",
-  "user",
+  "s_clubs",
+  "teams",
   "s1",
   "upi_transaction_no",
   "payment_proof",
@@ -37,12 +35,12 @@
    "reqd": 1
   },
   {
-   "fieldname": "branch",
+   "fieldname": "unit",
    "fieldtype": "Link",
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "label": "Branch",
-   "options": "Yuva Branch",
+   "label": "Unit",
+   "options": "Yuva Unit",
    "reqd": 1
   },
   {
@@ -56,13 +54,12 @@
    "read_only": 1
   },
   {
-   "default": "1",
    "fieldname": "team_count",
    "fieldtype": "Int",
    "in_list_view": 1,
    "label": "Number of teams",
    "non_negative": 1,
-   "reqd": 1
+   "read_only": 1
   },
   {
    "fieldname": "team_code",
@@ -76,31 +73,16 @@
    "fieldtype": "Column Break"
   },
   {
-   "fieldname": "secretary_name",
-   "fieldtype": "Data",
-   "label": "Secretary's name",
-   "length": 60,
-   "reqd": 1
+   "fieldname": "s_clubs",
+   "fieldtype": "Section Break",
+   "label": "Teams"
   },
   {
-   "fieldname": "mobile",
-   "fieldtype": "Data",
-   "label": "Mobile number",
+   "fieldname": "teams",
+   "fieldtype": "Table",
+   "label": "Teams",
+   "options": "Yuva Registration Team",
    "reqd": 1
-  },
-  {
-   "fieldname": "email",
-   "fieldtype": "Data",
-   "label": "Email",
-   "options": "Email",
-   "reqd": 1
-  },
-  {
-   "fieldname": "user",
-   "fieldtype": "Link",
-   "label": "User",
-   "options": "User",
-   "read_only": 1
   },
   {
    "fieldname": "s1",
@@ -146,17 +128,17 @@
   {
    "fieldname": "correction_note",
    "fieldtype": "Small Text",
-   "label": "Note to the branch"
+   "label": "Note to the unit"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-30 16:29:14.766345",
+ "modified": "2026-12-30 17:40:00.000000",
  "modified_by": "Administrator",
  "module": "Yuva",
- "name": "Yuva Branch Registration",
+ "name": "Yuva Unit Registration",
  "naming_rule": "Expression (old style)",
  "owner": "Administrator",
  "permissions": [
@@ -190,6 +172,6 @@
  "sort_field": "creation",
  "sort_order": "DESC",
  "states": [],
- "title_field": "branch",
+ "title_field": "unit",
  "track_changes": 1
 }

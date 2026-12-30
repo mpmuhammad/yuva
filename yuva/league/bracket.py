@@ -55,7 +55,7 @@ def _conflicts(seeds, family):
 
 
 def separate(tiers, family, rng=None, tries=300):
-	"""Order the seeds so that members of one family (a branch, a group) meet as late as possible.
+	"""Order the seeds so that members of one family (a unit, a group) meet as late as possible.
 
 	Seeds only move inside their own tier: group winners stay ahead of runners-up.
 	"""

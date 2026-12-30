@@ -36,7 +36,7 @@
   "knockout_level",
   "draw_confirmed",
   "s_teams",
-  "max_teams_per_branch",
+  "max_teams_per_unit",
   "players_per_team",
   "c4",
   "fee_per_team",
@@ -229,9 +229,9 @@
   },
   {
    "default": "2",
-   "fieldname": "max_teams_per_branch",
+   "fieldname": "max_teams_per_unit",
    "fieldtype": "Int",
-   "label": "Most teams per branch",
+   "label": "Most teams per unit",
    "non_negative": 1
   },
   {

@@ -53,8 +53,8 @@ const problem = computed(() => {
 	for (const g of columns.value) {
 		if (g.teams.length < 2) return `Group ${g.name} needs at least 2 teams.`
 		for (const t of g.teams) {
-			const all = d.value.teams.filter((x) => x.branch === t.branch).length
-			if (all <= d.value.group_names.length && g.teams.filter((x) => x.branch === t.branch).length > 1) return `${t.branch} has more than one team in Group ${g.name}. Move one to continue.`
+			const all = d.value.teams.filter((x) => x.unit === t.unit).length
+			if (all <= d.value.group_names.length && g.teams.filter((x) => x.unit === t.unit).length > 1) return `${t.unit} has more than one team in Group ${g.name}. Move one to continue.`
 		}
 	}
 	return ''
@@ -73,7 +73,7 @@ async function change(method, params, done) {
 	return out
 }
 async function make() {
-	const text = grouped.value ? 'This makes all matches and points tables, and emails every branch its group.' : 'This makes all matches of the season.'
+	const text = grouped.value ? 'This makes all matches and points tables, and emails every unit its group.' : 'This makes all matches of the season.'
 	if (await confirm({ title: 'Confirm the draw?', message: text, confirmLabel: 'Confirm' })) change('confirm_draw', {}, 'Matches are ready')
 }
 async function reopen() {

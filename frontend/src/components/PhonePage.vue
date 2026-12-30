@@ -17,7 +17,7 @@
 		<footer class="flex flex-wrap gap-x-5 gap-y-1 border-t border-line px-5 py-3 text-[15px]">
 			<router-link to="/" class="link py-2">Live scores</router-link>
 			<router-link v-if="app.season?.show_table" to="/table" class="link py-2">Points table</router-link>
-			<router-link v-if="app.me.branch" to="/branch" class="link py-2">My branch</router-link>
+			<router-link v-if="app.me.unit" to="/unit" class="link py-2">My unit</router-link>
 			<router-link v-if="app.me.scorer" to="/score" class="link py-2">Update scores</router-link>
 			<router-link v-if="app.me.committee" to="/committee" class="link py-2">Committee</router-link>
 			<router-link v-if="!app.me.user" to="/sign-in" class="link py-2">Sign in</router-link>

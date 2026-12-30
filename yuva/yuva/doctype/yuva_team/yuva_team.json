@@ -10,21 +10,27 @@
  "field_order": [
   "registration",
   "season",
-  "branch",
+  "unit",
   "team_letter",
   "c1",
   "team_name",
   "status",
   "correction_note",
   "group_name",
-  "lots_rank"
+  "lots_rank",
+  "s_manager",
+  "manager_name",
+  "manager_email",
+  "c_manager",
+  "manager_mobile",
+  "link_token"
  ],
  "fields": [
   {
    "fieldname": "registration",
    "fieldtype": "Link",
-   "label": "Branch registration",
-   "options": "Yuva Branch Registration",
+   "label": "Unit registration",
+   "options": "Yuva Unit Registration",
    "reqd": 1,
    "search_index": 1
   },
@@ -39,12 +45,12 @@
    "search_index": 1
   },
   {
-   "fetch_from": "registration.branch",
-   "fieldname": "branch",
+   "fetch_from": "registration.unit",
+   "fieldname": "unit",
    "fieldtype": "Link",
    "in_list_view": 1,
-   "label": "Branch",
-   "options": "Yuva Branch",
+   "label": "Unit",
+   "options": "Yuva Unit",
    "read_only": 1
   },
   {
@@ -62,7 +68,7 @@
    "fieldname": "team_name",
    "fieldtype": "Data",
    "in_list_view": 1,
-   "label": "Team name",
+   "label": "Club name",
    "length": 40
   },
   {
@@ -77,7 +83,7 @@
   {
    "fieldname": "correction_note",
    "fieldtype": "Small Text",
-   "label": "Note to the branch"
+   "label": "Note to the team"
   },
   {
    "fieldname": "group_name",
@@ -91,13 +97,49 @@
    "fieldname": "lots_rank",
    "fieldtype": "Int",
    "label": "Order after drawing lots"
+  },
+  {
+   "fieldname": "s_manager",
+   "fieldtype": "Section Break",
+   "label": "Team manager"
+  },
+  {
+   "fieldname": "manager_name",
+   "fieldtype": "Data",
+   "label": "Manager name",
+   "length": 60
+  },
+  {
+   "fieldname": "manager_email",
+   "fieldtype": "Data",
+   "label": "Manager email",
+   "options": "Email"
+  },
+  {
+   "fieldname": "c_manager",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "manager_mobile",
+   "fieldtype": "Data",
+   "label": "Manager phone number"
+  },
+  {
+   "description": "Anyone with this key can add the members of this team.",
+   "fieldname": "link_token",
+   "fieldtype": "Data",
+   "label": "Registration link key",
+   "no_copy": 1,
+   "print_hide": 1,
+   "read_only": 1,
+   "unique": 1
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-30 16:29:14.832989",
+ "modified": "2026-12-30 17:40:00.000000",
  "modified_by": "Administrator",
  "module": "Yuva",
  "name": "Yuva Team",

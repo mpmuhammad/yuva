@@ -7,7 +7,7 @@
 		<template v-else-if="sent"><p class="text-[18px]">If this email is registered, a sign-in link is on its way. It works once, for 24 hours.</p></template>
 		<form v-else class="flex flex-col gap-4" @submit.prevent="send">
 			<p v-if="error" class="font-semibold text-bad" role="alert">{{ error }}</p>
-			<Field v-model="email" label="Email" type="email" autocomplete="email" help="Branches and scorers: we send you a link. You do not need a password." required />
+			<Field v-model="email" label="Email" type="email" autocomplete="email" help="Units and scorers: use the email that the committee has. We send you a link, so you do not need a password." required />
 			<AppButton type="submit" class="w-full" :loading="busy">Email me a link</AppButton>
 		</form>
 		<p class="mt-auto">Committee member? <a class="link" href="/login?redirect-to=/league/committee">Sign in with your password</a></p>

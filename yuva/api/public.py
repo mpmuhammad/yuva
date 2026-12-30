@@ -8,7 +8,7 @@ from yuva.league import access, fixtures, public_cache, scoring
 SEASON_FIELDS = (
 	"name", "competition_name", "season_number", "logo", "main_color", "second_color", "match_date",
 	"kickoff_time", "ground", "registration_opens", "registration_closes", "committee_contact", "format",
-	"half_minutes", "teams_through", "max_teams_per_branch", "players_per_team", "fee_per_team",
+	"half_minutes", "teams_through", "max_teams_per_unit", "players_per_team", "fee_per_team",
 	"draw_confirmed", "show_live", "show_timeline", "show_lineups", "show_table",
 )  # fmt: skip
 

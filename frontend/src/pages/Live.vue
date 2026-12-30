@@ -27,7 +27,7 @@
 				<p v-if="!shown.length" class="py-3 text-muted">No matches here yet.</p>
 			</div>
 		</template>
-		<router-link v-if="app.season?.registration === 'open' && !app.me.branch" to="/register" class="mt-auto flex min-h-[52px] items-center justify-center rounded-lg border-2 border-main text-[18px] font-bold text-main">Register your branch</router-link>
+		<router-link v-if="app.season?.registration === 'open' && !app.me.unit" to="/unit" class="mt-auto flex min-h-[52px] items-center justify-center rounded-lg border-2 border-main text-[18px] font-bold text-main">Register your unit's teams</router-link>
 	</PhonePage>
 </template>
 

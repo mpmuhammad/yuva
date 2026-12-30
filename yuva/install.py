@@ -1,6 +1,6 @@
 import frappe
 
-ROLES = {"Match Committee": 1, "Match Scorer": 0, "Branch Representative": 0}
+ROLES = {"Match Committee": 1, "Match Scorer": 0, "Unit Representative": 0}
 
 
 def make_roles():

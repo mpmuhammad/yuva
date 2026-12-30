@@ -2,25 +2,25 @@
 	<p v-if="error" class="text-bad">{{ error }}</p>
 	<div v-if="rows" class="flex flex-wrap items-start gap-8">
 		<section class="min-w-0 flex-[999_1_560px]">
-			<h1 class="mb-4">{{ waiting === 0 ? 'No branches waiting' : waiting === 1 ? '1 branch to check' : `${waiting} branches to check` }}</h1>
+			<h1 class="mb-4">{{ waiting === 0 ? 'No units waiting' : waiting === 1 ? '1 unit to check' : `${waiting} units to check` }}</h1>
 			<div class="mb-3 flex flex-wrap gap-2"><button v-for="f in filters" :key="f.value" type="button" class="min-h-[44px] rounded-lg border border-coal px-4 font-semibold" :class="filter === f.value && 'bg-coal text-white'" :aria-pressed="filter === f.value" @click="filter = f.value">{{ f.label }}</button></div>
 			<div class="relative overflow-x-auto">
 				<table class="data min-w-[620px]">
-					<thead><tr><th>Branch</th><th>Teams</th><th>Fee</th><th>Affidavit</th><th>Players</th><th><span class="sr-only">Open</span></th></tr></thead>
-					<tbody><tr v-for="r in shown" :key="r.name" :class="r.name === open?.name && 'bg-soft'"><th scope="row" class="font-bold">{{ r.branch }}</th><td>{{ r.team_count }}</td><td>{{ word(r.fee_status, r.payment_proof && r.upi_transaction_no) }}</td><td>{{ word(r.affidavit_status, r.affidavit) }}</td><td>{{ r.status === 'Approved' ? `${r.players} of ${r.players_needed}` : 'Locked' }}</td><td class="text-right"><button type="button" class="min-h-[44px] rounded-lg border-2 border-main px-4 font-bold text-main" :aria-label="`Check ${r.branch}`" @click="show(r)">Check</button></td></tr></tbody>
+					<thead><tr><th>Unit</th><th>Teams</th><th>Fee</th><th>Affidavit</th><th>Members</th><th><span class="sr-only">Open</span></th></tr></thead>
+					<tbody><tr v-for="r in shown" :key="r.name" :class="r.name === open?.name && 'bg-soft'"><th scope="row" class="font-bold">{{ r.unit }}</th><td>{{ r.team_count }}</td><td>{{ word(r.fee_status, r.payment_proof && r.upi_transaction_no) }}</td><td>{{ word(r.affidavit_status, r.affidavit) }}</td><td>{{ r.status === 'Approved' ? `${r.players} of ${r.players_needed}` : 'Locked' }}</td><td class="text-right"><button type="button" class="min-h-[44px] rounded-lg border-2 border-main px-4 font-bold text-main" :aria-label="`Check ${r.unit}`" @click="show(r)">Check</button></td></tr></tbody>
 				</table>
 			</div>
-			<p v-if="!shown.length" class="py-3 text-muted">{{ rows.length ? 'Nothing here.' : 'No branch has registered yet.' }}</p>
+			<p v-if="!shown.length" class="py-3 text-muted">{{ rows.length ? 'Nothing here.' : 'No unit has shown interest yet.' }}</p>
 		</section>
 		<section v-if="open" ref="panel" class="flex min-w-0 flex-[1_1_360px] flex-col gap-4 rounded-lg bg-soft p-5">
-			<div><h2>{{ open.branch }}</h2><p class="text-muted">{{ open.team_count }} {{ open.team_count === 1 ? 'team' : 'teams' }}, {{ open.secretary_name }}</p><p><a class="link" :href="`tel:${open.mobile}`">{{ open.mobile }}</a>, <a class="link break-all" :href="`mailto:${open.email}`">{{ open.email }}</a></p><p v-if="open.team_code" class="font-semibold">Team code {{ open.team_code }}</p></div>
+			<div><h2>{{ open.unit }}</h2><p class="text-muted">{{ open.team_count }} {{ open.team_count === 1 ? 'team' : 'teams' }}, {{ open.secretary_name }}</p><p><a class="link" :href="`tel:${open.mobile}`">{{ open.mobile }}</a>, <a class="link break-all" :href="`mailto:${open.email}`">{{ open.email }}</a></p><ul class="mt-2"><li v-for="c in open.clubs" :key="c.club_name" class="border-t border-line py-1.5"><b>{{ c.club_name }}</b><br />Manager {{ c.manager_name }}, <a class="link" :href="`tel:${c.manager_mobile}`">{{ c.manager_mobile }}</a><br /><span class="[overflow-wrap:anywhere]">{{ c.manager_email }}</span></li></ul><p v-if="open.team_code" class="font-semibold">Team code {{ open.team_code }}</p></div>
 			<div v-for="c in checks" :key="c.key" class="flex flex-col gap-3 rounded-lg bg-white p-4">
 				<h3>{{ c.title }}</h3><p>{{ c.detail }}</p>
 				<a v-if="c.file" :href="c.file" target="_blank" rel="noopener" class="link">Open {{ c.title.toLowerCase() }} file</a><p v-else class="text-muted">Not sent yet</p>
 				<div class="grid grid-cols-2 gap-2.5"><button type="button" class="min-h-[46px] rounded-lg border-2 border-main font-bold disabled:opacity-40" :class="state[c.key] === 'Accepted' ? 'bg-main text-white' : 'text-main'" :aria-pressed="state[c.key] === 'Accepted'" :disabled="!c.ready" @click="state[c.key] = 'Accepted'">Accept</button><button type="button" class="min-h-[46px] rounded-lg border-2 border-bad font-bold" :class="state[c.key] === 'Correction' ? 'bg-bad text-white' : 'text-bad'" :aria-pressed="state[c.key] === 'Correction'" @click="state[c.key] = 'Correction'">Ask to correct</button></div>
 			</div>
-			<Field v-if="correcting" v-model="state.note" type="textarea" label="Note emailed to the branch" placeholder="Say what to correct" />
-			<AppButton :disabled="!canSave" :loading="busy" :look="correcting ? 'bad' : 'main'" @click="save">{{ correcting ? 'Email the correction' : state.fee === 'Accepted' && state.affidavit === 'Accepted' ? 'Approve and email the branch' : 'Save' }}</AppButton>
+			<Field v-if="correcting" v-model="state.note" type="textarea" label="Note emailed to the unit" placeholder="Say what to correct" />
+			<AppButton :disabled="!canSave" :loading="busy" :look="correcting ? 'bad' : 'main'" @click="save">{{ correcting ? 'Email the correction' : state.fee === 'Accepted' && state.affidavit === 'Accepted' ? 'Approve and email the unit' : 'Save' }}</AppButton>
 		</section>
 	</div>
 </template>
@@ -48,7 +48,7 @@ const filters = computed(() => [
 const shown = computed(() => rows.value.filter((r) => filter.value === 'all' || r.status === filter.value))
 const checks = computed(() => [
 	{ key: 'fee', title: 'Fee', file: open.value.payment_proof, ready: open.value.payment_proof && open.value.upi_transaction_no, detail: `${rupees(open.value.fee_total)}. UPI number ${open.value.upi_transaction_no || 'not sent'}. Match it with the bank account.` },
-	{ key: 'affidavit', title: 'Affidavit', file: open.value.affidavit, ready: open.value.affidavit, detail: 'Look for the signatures of the president and the secretary, and the branch seal.' },
+	{ key: 'affidavit', title: 'Affidavit', file: open.value.affidavit, ready: open.value.affidavit, detail: 'Look for the signatures of the president and the secretary, and the unit seal.' },
 ])
 const correcting = computed(() => [state.fee, state.affidavit].includes('Correction'))
 const canSave = computed(() => (state.fee !== open.value.fee_status || state.affidavit !== open.value.affidavit_status || (correcting.value && state.note !== open.value.correction_note)) && (!correcting.value || state.note.trim()))

@@ -17,10 +17,10 @@ class YuvaSeason(Document):
 	def validate(self):
 		if self.season_number < 1:
 			frappe.throw(_("The season number starts at 1."))
-		if self.max_teams_per_branch < 1 or self.players_per_team < 1:
-			frappe.throw(_("Teams per branch and players per team must be at least 1."))
-		if self.max_teams_per_branch > 26:
-			frappe.throw(_("A branch can have at most 26 teams."))
+		if self.max_teams_per_unit < 1 or self.players_per_team < 1:
+			frappe.throw(_("Teams per unit and players per team must be at least 1."))
+		if self.max_teams_per_unit > 26:
+			frappe.throw(_("A unit can have at most 26 teams."))
 		if self.format == "Groups then Knockout":
 			if not 1 <= self.number_of_groups <= 16 or self.teams_through < 1:
 				frappe.throw(_("Set between 1 and 16 groups, with at least 1 team going through."))

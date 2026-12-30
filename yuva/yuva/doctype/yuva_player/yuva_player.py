@@ -8,8 +8,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import getdate
 
-from yuva.league import public_cache
-from yuva.yuva.doctype.yuva_branch_registration.yuva_branch_registration import check_mobile
+from yuva.league import checks, public_cache
 
 ID_RULES = {
 	"Aadhaar": (r"\d{4}", "Enter only the last 4 digits of the Aadhaar number."),
@@ -25,8 +24,8 @@ def plain(name):
 
 class YuvaPlayer(Document):
 	def validate(self):
-		self.full_name = " ".join((self.full_name or "").split())
-		self.mobile = check_mobile(self.mobile)
+		self.full_name = checks.words(self.full_name)
+		self.mobile = checks.mobile(self.mobile)
 		if getdate(self.date_of_birth) >= getdate():
 			frappe.throw(_("Check the date of birth."))
 		self.check_id()

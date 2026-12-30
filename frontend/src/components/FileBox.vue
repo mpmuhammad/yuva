@@ -8,6 +8,7 @@
 			<div class="text-[14px]" :class="error ? 'text-bad' : 'text-muted'" role="status">
 				<template v-if="busy">Uploading</template>
 				<template v-else-if="error">{{ error }}</template>
+				<template v-else-if="url === true">Uploaded</template>
 				<a v-else-if="url" :href="url" target="_blank" rel="noopener" class="link">Uploaded, open file</a>
 				<template v-else>{{ rule }}</template>
 			</div>
@@ -34,7 +35,8 @@ const RULES = {
 const props = defineProps({
 	label: String,
 	field: String,
-	url: String,
+	/** The file's address, or true when it is saved but may not be shown here. */
+	url: [String, Boolean],
 	method: String,
 	params: { type: Object, default: () => ({}) },
 	locked: Boolean,

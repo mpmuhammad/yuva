@@ -1,12 +1,13 @@
 # Yuva League
 
-Registration, draw, live scores and points tables for the Yuva Thiruvallur inter-branch football league.
+Registration, draw, live scores and points tables for the Yuva Thiruvallur inter-unit football league.
 Built for Frappe v16 with Vue 3 and [Frappe UI](https://ui.frappe.io).
 
 | Who | Page | How they sign in |
 | --- | --- | --- |
-| Public and teams | `/league` | No sign-in |
-| Branch | `/league/register`, then `/league/branch` | Link sent by email |
+| Public | `/league` | No sign-in |
+| Unit | `/league/unit` | Link sent to the unit's email |
+| Team | `/league/team/<key>` | The team's own link or QR code, no sign-in |
 | Scorer | `/league/score` | Link sent by email |
 | Match committee | `/league/committee` | Password, at `/login` |
 
@@ -22,19 +23,23 @@ bench build --app yuva
 
 1. Set up an outgoing **Email Account** in Desk and make it the default. Without it no sign-in links are sent.
 2. Give the committee members the role **Match Committee**.
-3. Open `/league/committee/settings`, make the first season and add the branches.
+3. Open `/league/committee/settings` and make the first season.
+4. Open **Units** and add each unit with its secretary, email and phone. This makes the unit's user and emails a sign-in link.
 
 ## How a season runs
 
-1. A branch registers, pays, and uploads the payment proof and the signed affidavit.
-2. The committee accepts both, or sends them back with a note. Accepting opens the branch's teams.
-3. The branch adds the players and submits each team. The committee checks the IDs and confirms.
-4. The committee draws the groups and confirms them. This makes all matches, including the knockout.
-5. Scorers enter goals and cards. The public pages refresh every 10 seconds.
-6. After the final, the committee deletes the players' ID files on the Groups and matches page.
+1. A unit signs in and shows interest: for each team, the club name and the team manager with email and phone.
+2. The unit pays, and uploads the payment proof and the signed affidavit.
+3. The committee accepts both, or sends them back with a note. Accepting makes a registration link and QR code for each team, and emails the link to the managers.
+4. Whoever opens a team's link or scans its QR code adds that team's members, and submits the team. The committee checks the IDs and confirms.
+5. The committee draws the groups and confirms them. This makes all matches, including the knockout.
+6. Scorers enter goals and cards. The public pages refresh every 10 seconds.
+7. After the final, the committee deletes the members' ID files on the Groups and matches page.
 
 ## Rules worth knowing
 
+- A team link opens one team only. It never shows saved dates of birth, phone numbers, ID numbers or files.
+- The unit can make a new link at any time. The old link and QR code stop working at once.
 - Aadhaar: only the last 4 digits are stored. Payment proofs, affidavits, photos and IDs are private files.
 - The public pages return player names and player numbers, and nothing else about a player.
 - A finished match can be corrected only by the committee, and not if it changes a knockout match that has started.

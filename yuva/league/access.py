@@ -3,7 +3,7 @@ from frappe import _
 
 COMMITTEE = "Match Committee"
 SCORER = "Match Scorer"
-BRANCH = "Branch Representative"
+UNIT = "Unit Representative"
 
 
 def is_committee(user=None):
@@ -25,16 +25,26 @@ def active_season(throw=True):
 	return frappe.get_cached_doc("Yuva Season", name)
 
 
-def my_registration():
-	"""The registration of the signed-in branch, for the active season."""
+def my_unit():
+	"""The unit whose user is signed in."""
 	name = None
 	if frappe.session.user != "Guest":
-		name = frappe.db.get_value(
-			"Yuva Branch Registration", {"season": active_season().name, "user": frappe.session.user}
-		)
+		name = frappe.db.get_value("Yuva Unit", {"user": frappe.session.user, "enabled": 1})
 	if not name:
-		frappe.throw(_("Sign in with the email your branch registered."), frappe.PermissionError)
-	return frappe.get_doc("Yuva Branch Registration", name)
+		frappe.throw(_("Sign in with the email of your unit."), frappe.PermissionError)
+	return frappe.get_doc("Yuva Unit", name)
+
+
+def my_registration(throw=True):
+	"""This season's registration of the signed-in unit."""
+	name = frappe.db.get_value(
+		"Yuva Unit Registration", {"season": active_season().name, "unit": my_unit().name}
+	)
+	if not name:
+		if throw:
+			frappe.throw(_("Show interest first."))
+		return None
+	return frappe.get_doc("Yuva Unit Registration", name)
 
 
 def scorer_rule(season):

@@ -18,8 +18,8 @@ def confirmed_teams(season):
 	return frappe.get_all(
 		"Yuva Team",
 		filters={"season": season, "status": "Confirmed"},
-		fields=["name", "branch", "team_letter", "team_name", "group_name", "lots_rank"],
-		order_by="branch, team_letter",
+		fields=["name", "unit", "team_letter", "team_name", "group_name", "lots_rank"],
+		order_by="unit, team_letter",
 	)
 
 
@@ -30,15 +30,15 @@ def group_names(season):
 
 
 def random_groups(season, rng=None):
-	"""Spread the teams evenly. Teams of one branch land in different groups when there is room."""
+	"""Spread the teams evenly. Teams of one unit land in different groups when there is room."""
 	rng = rng or random.SystemRandom()
-	by_branch = {}
+	by_unit = {}
 	for t in confirmed_teams(season.name):
-		by_branch.setdefault(t.branch, []).append(t.name)
-	branches = list(by_branch)
-	rng.shuffle(branches)
+		by_unit.setdefault(t.unit, []).append(t.name)
+	units = list(by_unit)
+	rng.shuffle(units)
 	names = group_names(season)
-	line = [t for b in branches for t in by_branch[b]]
+	line = [t for b in units for t in by_unit[b]]
 	return {t: names[i % len(names)] for i, t in enumerate(line)}
 
 
@@ -60,18 +60,18 @@ def _check_groups(season, teams):
 	groups = {g: [t for t in teams if t.group_name == g] for g in names}
 	if any(t.group_name not in groups for t in teams):
 		frappe.throw(_("Put every team in a group first."))
-	per_branch = {}
+	per_unit = {}
 	for t in teams:
-		per_branch[t.branch] = per_branch.get(t.branch, 0) + 1
+		per_unit[t.unit] = per_unit.get(t.unit, 0) + 1
 	for g, members in groups.items():
 		if len(members) < 2:
 			frappe.throw(_("Group {0} needs at least 2 teams.").format(g))
 		if season.format == GROUPS and len(members) < season.teams_through:
 			frappe.throw(_("Group {0} has fewer teams than the number that goes through.").format(g))
-		for branch in {t.branch for t in members}:
-			together = sum(1 for t in members if t.branch == branch)
-			if together > 1 and per_branch[branch] <= len(names):
-				frappe.throw(_("{0} has {1} teams in group {2}. Move one.").format(branch, together, g))
+		for unit in {t.unit for t in members}:
+			together = sum(1 for t in members if t.unit == unit)
+			if together > 1 and per_unit[unit] <= len(names):
+				frappe.throw(_("{0} has {1} teams in group {2}. Move one.").format(unit, together, g))
 	return groups
 
 
@@ -103,10 +103,10 @@ def confirm_draw(season):
 		seeds = bracket.separate(tiers, family=lambda s: s.split("|")[1])
 		_new_knockout(season, seeds, number)
 	elif season.format == KNOCKOUT:
-		branch = {t.name: t.branch for t in teams}
+		unit = {t.name: t.unit for t in teams}
 		names = [t.name for t in teams]
 		random.SystemRandom().shuffle(names)
-		seeds = bracket.separate([names], family=branch.get, rng=random.SystemRandom())
+		seeds = bracket.separate([names], family=unit.get, rng=random.SystemRandom())
 		_new_knockout(season, [f"T|{t}" for t in seeds], number)
 
 	season.db_set("draw_confirmed", 1)

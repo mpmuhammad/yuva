@@ -18,7 +18,7 @@ def me():
 		"full_name": frappe.db.get_value("User", user, "full_name"),
 		"committee": access.is_committee(),
 		"scorer": access.is_committee() or has("Yuva Scorer"),
-		"branch": has("Yuva Branch Registration"),
+		"unit": bool(frappe.db.exists("Yuva Unit", {"user": user, "enabled": 1})),
 	}
 
 
@@ -27,13 +27,13 @@ def me():
 def send_link(email: str):
 	"""Email a sign-in link. The answer is the same for unknown emails, so nobody can test who is registered."""
 	email = email.strip().lower()
-	season = access.active_season()
+	season = access.active_season(throw=False)
 	user = frappe.db.get_value("User", {"email": email, "enabled": 1})
 	if user and not access.is_committee(user) and not _too_many(user):
 		to = None
-		if frappe.db.exists("Yuva Branch Registration", {"season": season.name, "user": user}):
-			to = "/league/branch"
-		elif frappe.db.exists("Yuva Scorer", {"season": season.name, "user": user}):
+		if frappe.db.exists("Yuva Unit", {"user": user, "enabled": 1}):
+			to = "/league/unit"
+		elif season and frappe.db.exists("Yuva Scorer", {"season": season.name, "user": user}):
 			to = "/league/score"
 		if to:
 			mail.send(
@@ -64,7 +64,7 @@ def use_link(key: str):
 			_("This link was already used or is too old. Ask for a new one."), frappe.PermissionError
 		)
 	frappe.cache.delete_value(cache_key)
-	# Links sign in branches and scorers only. The committee signs in with a password.
+	# Links sign in units and scorers only. The committee signs in with a password.
 	if access.is_committee(data["user"]):
 		frappe.throw(_("Committee members sign in with their password."), frappe.PermissionError)
 	frappe.local.login_manager.login_as(data["user"])
