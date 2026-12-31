@@ -22,7 +22,7 @@
 			<router-link v-if="app.me.scorer" to="/score" class="link py-2">Update scores</router-link>
 			<router-link v-if="app.me.committee" to="/committee" class="link py-2">Committee</router-link>
 			<router-link v-if="!app.me.user" to="/start" class="link py-2">Sign in</router-link>
-			<button v-else class="link py-2" @click="signOut">Sign out</button>
+			<template v-else><a href="/update-password" class="link py-2">Change password</a><button class="link py-2" @click="signOut">Sign out</button></template>
 		</footer>
 	</div>
 </template>

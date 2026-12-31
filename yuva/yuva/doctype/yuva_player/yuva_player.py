@@ -41,11 +41,13 @@ class YuvaPlayer(Document):
 		team = frappe.db.get_value("Yuva Team", self.team, ["season", "status"], as_dict=True)
 		self.season = team.season
 		need = frappe.get_cached_value("Yuva Season", self.season, "players_per_team")
-		if not 1 <= self.jersey_no <= need:
-			frappe.throw(_("The player number must be between 1 and {0}.").format(need))
+		if not 1 <= self.jersey_no <= 99:
+			frappe.throw(_("Choose a jersey number from 1 to 99."))
+		if self.is_new() and frappe.db.count("Yuva Player", {"team": self.team}) >= need:
+			frappe.throw(_("The team already has {0} members.").format(need))
 		same = {"team": self.team, "jersey_no": self.jersey_no, "name": ["!=", self.name or ""]}
 		if frappe.db.exists("Yuva Player", same):
-			frappe.throw(_("Player {0} is already filled in.").format(self.jersey_no))
+			frappe.throw(_("Jersey number {0} is already taken in this team.").format(self.jersey_no))
 		self.check_duplicate()
 
 	def check_id(self):

@@ -8,7 +8,7 @@
 <script setup>
 import { computed } from 'vue'
 
-const props = defineProps({ no: Number, state: String })
+const props = defineProps({ no: [Number, String], state: String })
 const look = computed(
 	() =>
 		({

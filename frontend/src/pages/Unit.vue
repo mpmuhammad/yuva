@@ -9,7 +9,7 @@
 		<template v-if="d">
 			<section v-if="d.login" class="flex flex-1 flex-col gap-4">
 				<p class="text-[18px]">Sign in to see your team links, QR codes and news from the committee.</p>
-				<p class="rounded-lg bg-soft p-4">Sign in with <b class="break-all">{{ d.login }}</b>. The first time, choose "Forgot password?" on the login page to set your password.</p>
+				<p class="rounded-lg bg-soft p-4">Sign in with <b class="break-all">{{ d.login }}</b>. The password is in the approval email. If you do not have it, choose "Forgot password?" on the login page.</p>
 				<AppButton class="mt-auto w-full" @click="login('/unit')">Sign in</AppButton>
 			</section>
 			<p v-if="d.status === 'Correction'" class="rounded-lg border-2 border-bad p-4" role="alert"><b class="block text-bad">The committee asks you to correct this</b>{{ d.correction_note }}</p>
@@ -55,12 +55,21 @@
 			</form>
 
 			<template v-else-if="d.status === 'Approved'">
-				<p>Each team adds its own members with its link or QR code. We emailed the links to {{ d.person.contact_name || 'the unit' }} and the team managers. Share each link only with that team.</p>
+				<p>Add the members here, or share the link or QR code so that the team adds them. We emailed the links to {{ d.person.contact_name || 'the unit' }} and the team managers. Share each link only with that team.</p>
 				<section v-for="t in d.teams" :key="t.name" class="flex flex-col gap-3 rounded-lg border-2 border-main p-4">
 					<div class="flex items-center gap-3"><ClubLogo :src="t.club_logo" :size="56" /><div class="min-w-0"><h2 class="break-words">{{ t.club_name }}</h2><p class="font-semibold" :class="t.status === 'Correction' ? 'text-bad' : 'text-main'">{{ stateOf(t) }}</p></div></div>
 					<p v-if="t.status === 'Correction'">{{ t.note }}</p>
-					<TeamLink v-if="['Draft', 'Correction'].includes(t.status) && d.registration === 'open'" :link="t.link" :name="t.club_name" />
-					<details v-if="t.members.length"><summary class="min-h-[44px] cursor-pointer py-2 font-semibold">Members added: {{ t.members.length }}</summary><ol class="list-decimal pl-6"><li v-for="m in t.members" :key="m">{{ m }}</li></ol></details>
+					<ul v-if="t.members.length && canAdd(t)" class="border-t border-line">
+						<li v-for="m in t.members" :key="m.no" class="border-b border-line"><router-link :to="`${pathOf(t)}/${m.no}`" class="grid min-h-[48px] grid-cols-[34px_minmax(0,1fr)_auto] items-center gap-2 py-1.5"><b class="text-[19px] text-main">{{ m.no }}</b><span class="break-words">{{ m.name }}</span><span class="text-[15px]" :class="m.ready ? 'text-muted' : 'font-semibold text-bad'">{{ m.ready ? 'Ready' : 'Not complete' }}</span></router-link></li>
+					</ul>
+					<template v-if="canAdd(t)">
+						<AppButton v-if="t.members.length < d.players_per_team" class="w-full" @click="router.push(`${pathOf(t)}/new`)">Add a team member</AppButton>
+						<AppButton v-else class="w-full" @click="router.push(pathOf(t))">Check and submit the team</AppButton>
+						<router-link :to="pathOf(t)" class="link self-start py-2">Team page, club logo and captain</router-link>
+						<h3 class="mt-1 border-t border-line pt-4 text-[19px]">Or let the team add them</h3>
+						<TeamLink :link="t.link" :name="t.club_name" quiet />
+					</template>
+					<details v-if="t.members.length && !canAdd(t)"><summary class="min-h-[44px] cursor-pointer py-2 font-semibold">Members added: {{ t.members.length }}</summary><ul><li v-for="m in t.members" :key="m.no" class="grid grid-cols-[34px_minmax(0,1fr)] py-0.5"><b class="text-main">{{ m.no }}</b>{{ m.name }}</li></ul></details>
 					<div class="border-t border-line pt-3">
 						<form v-if="manager?.team === t.name" class="flex flex-col gap-3" @submit.prevent="saveManager"><Field v-model="manager.manager_name" label="Team manager" required /><Field v-model="manager.manager_mobile" label="Phone number" type="tel" inputmode="numeric" required /><Field v-model="manager.manager_email" label="Email" type="email" :help="t.manager_email ? 'A new email gets a new link. The old link and QR code stop working.' : 'We email the team link to the manager.'" required /><div class="grid grid-cols-2 gap-2.5"><AppButton type="submit" :loading="busy">Save</AppButton><AppButton look="line" @click="manager = null">Cancel</AppButton></div></form>
 						<template v-else><p v-if="t.manager_name">Manager: <b>{{ t.manager_name }}</b>, {{ t.manager_mobile }}<br /><span class="break-all">{{ t.manager_email }}</span></p><p v-else>No team manager.</p><div class="flex flex-wrap gap-x-5"><button class="link min-h-[44px]" @click="edit(t)">{{ t.manager_name ? 'Change manager' : 'Add a manager' }}</button><template v-if="['Draft', 'Correction'].includes(t.status)"><button class="link min-h-[44px]" @click="emailLink(t)">Email the link again</button><button class="link min-h-[44px] !text-bad" @click="renew(t)">Make a new link</button></template></div></template>
@@ -163,8 +172,11 @@ const title = computed(() => (!d.value ? 'My unit' : editing.value ? (d.value.st
 const bar = computed(() => {
 	if (!d.value) return ''
 	if (editing.value) return d.value.status ? 'Change your unit and teams' : 'Step 1 of 3: Teams, payment and affidavit'
-	return { Approved: 'Step 3 of 3: The teams add their members', Checking: 'Step 2 of 3: The committee is checking' }[d.value.status] || (d.value.status === 'Interest' ? 'Step 1 of 3: Not complete yet' : 'Step 1 of 3: Send the correction')
+	return { Approved: 'Step 3 of 3: Add the team members', Checking: 'Step 2 of 3: The committee is checking' }[d.value.status] || (d.value.status === 'Interest' ? 'Step 1 of 3: Not complete yet' : 'Step 1 of 3: Send the correction')
 })
+const canAdd = (t) => ['Draft', 'Correction'].includes(t.status) && d.value.registration === 'open'
+/** The team's own page. Its key is the last part of the link. */
+const pathOf = (t) => `/team/${t.link.split('/').pop()}`
 const stateOf = (t) =>
 	({ Draft: `${t.ready} of ${d.value.players_per_team} members ready`, Correction: 'Correction needed', Submitted: 'Submitted, IDs are being checked', Confirmed: t.group ? `Confirmed, Group ${t.group}` : 'Confirmed' })[t.status]
 const fill = (to, from) => Object.keys(to).forEach((k) => (to[k] = from?.[k] || ''))

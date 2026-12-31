@@ -1,9 +1,11 @@
 import io
+import re
 from unittest.mock import patch
 
 import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, today
+from frappe.utils.password import check_password
 from frappe.website.path_resolver import resolve_redirect
 from frappe.website.utils import get_role_home_page_via_hooks
 from PIL import Image
@@ -47,6 +49,10 @@ class TestLeague(IntegrationTestCase):
 			frappe.db.delete(dt)
 		frappe.clear_cache(doctype="Yuva Season")
 		frappe.cache.delete_keys("yuva")
+		# Units start without a password, as on a new site.
+		frappe.db.delete("__Auth", {"doctype": "User", "name": ["like", "yuva-unit%"]})
+		new = {"user_type": "Website User", "last_login": None, "last_active": None}
+		frappe.db.set_value("User", {"name": ["like", "yuva-unit%"]}, new)
 		self.season = frappe.get_doc(
 			doctype="Yuva Season",
 			season_number=2,
@@ -452,7 +458,8 @@ class TestLeague(IntegrationTestCase):
 					two,
 					"/login?redirect-to=/yuva-champions-league/unit",
 					email,
-					"Forgot password?",
+					"Username: ",
+					"Password: ",
 				):
 					self.assertIn(part, sent[who][0].replace("&quot;", '"'))
 			self.assertIn(one, sent["yuva-manager1a@example.com"][0])
@@ -738,6 +745,39 @@ class TestLeague(IntegrationTestCase):
 		self.assertAlmostEqual(width / height, 2, delta=0.05)
 		self.assertEqual(width, 1600)
 
+	def test_jersey_number(self):
+		email = self.approve(1)
+		token = self.tokens(email)[0]
+		name = frappe.db.get_value("Yuva Team", {"link_token": token})
+		self.as_user("Guest")
+		self.n = 1
+		with self.assertRaisesRegex(frappe.ValidationError, "1 to 99"):
+			team.save_member(token, 0, self.player())
+		with self.assertRaisesRegex(frappe.ValidationError, "1 to 99"):
+			team.save_member(token, 0, self.player(jersey_no="100"))
+		out = team.save_member(token, 0, self.player(jersey_no="77"))
+		self.assertEqual([m["no"] for m in out["members"]], [77])
+		player = frappe.db.get_value("Yuva Player", {"team": name})
+		self.n = 2
+		with self.assertRaisesRegex(frappe.ValidationError, "77 is already taken"):
+			team.save_member(token, 0, self.player(jersey_no="77"))
+		out = team.save_member(token, 0, self.player(jersey_no="7"))
+		self.assertEqual([m["no"] for m in out["members"]], [7, 77])
+		# A new number stays with the same member.
+		out = team.save_member(token, 77, {"jersey_no": "10", "consent": 1})
+		self.assertEqual([m["no"] for m in out["members"]], [7, 10])
+		self.assertEqual(frappe.db.get_value("Yuva Player", player, "jersey_no"), 10)
+		with self.assertRaisesRegex(frappe.ValidationError, "7 is already taken"):
+			team.save_member(token, 10, {"jersey_no": "7", "consent": 1})
+		self.as_user(email)
+		members = unit.mine()["teams"][0]["members"]
+		self.assertEqual([(m["no"], m["ready"]) for m in members], [(7, False), (10, False)])
+		# A removed member frees the number.
+		self.as_user("Guest")
+		team.remove_member(token, 7)
+		out = team.save_member(token, 0, self.player(jersey_no="7"))
+		self.assertEqual([m["no"] for m in out["members"]], [7, 10])
+
 	def test_member_rules(self):
 		a, b = self.tokens(self.approve(1, 2))
 		self.as_user("Guest")
@@ -759,9 +799,13 @@ class TestLeague(IntegrationTestCase):
 		team.save_member(b, 1, self.player(full_name="P3", date_of_birth="1991-02-02", **four))
 		with self.assertRaises(frappe.ValidationError):
 			team.submit(a)
-		with self.assertRaises(frappe.ValidationError):
+		# A team of three can use the number 4, but cannot have a fourth member.
+		team.save_member(
+			a, 4, self.player(full_name="P4", date_of_birth="1992-02-02", id_number="ABC9999999")
+		)
+		with self.assertRaisesRegex(frappe.ValidationError, "already has 3"):
 			team.save_member(
-				a, 4, self.player(full_name="P4", date_of_birth="1992-02-02", id_number="ABC9999999")
+				a, 5, self.player(full_name="P5", date_of_birth="1993-02-02", id_number="ABC8888888")
 			)
 
 	# competition
@@ -945,6 +989,42 @@ class TestLeague(IntegrationTestCase):
 				frappe.flags.redirect_location, "/" + old.replace("league", "yuva-champions-league", 1)
 			)
 		resolve_redirect("yuva-champions-league/unit")
+
+	def test_password_by_email(self):
+		"""The approval email has a password that works. It is never changed for a person who uses it."""
+		email = "yuva-unit1@example.com"
+		sent = []
+
+		def password():
+			found = re.findall(r"Password: ([a-z0-9-]+)<", sent[-1]["message"])
+			return found[0] if found else None
+
+		with patch("frappe.sendmail", lambda **kw: sent.append(kw) if kw["recipients"] == [email] else None):
+			self.approve(1)
+			first = password()
+			self.assertRegex(first, r"^[a-z2-9]{4}-[a-z2-9]{4}-[a-z2-9]{4}$")
+			self.assertEqual(check_password(email, first), email)
+			self.assertTrue(sent[-1]["redact_message_after_send"])
+			self.assertNotIn(first, frappe.as_json(unit.form()))
+			# A later email about the teams does not repeat or change it.
+			frappe.get_doc("Yuva Unit Registration", {"contact_email": email}).send_approval()
+			self.assertEqual(len(sent), 3)
+			self.assertIsNone(password())
+			# The unit never signed in, so the committee can send a new one.
+			self.as_user(self.committee)
+			committee.invite_unit("T Unit 1")
+			second = password()
+			self.assertNotEqual(first, second)
+			self.assertEqual(check_password(email, second), email)
+			# After signing in, the password belongs to the unit.
+			frappe.db.set_value("User", email, "last_login", frappe.utils.now())
+			committee.invite_unit("T Unit 1")
+			self.assertIsNone(password())
+			self.assertIn("Forgot password?", sent[-1]["message"].replace("&quot;", '"'))
+			self.assertEqual(check_password(email, second), email)
+		# The password of a desk user is never touched.
+		frappe.db.set_value("User", email, {"user_type": "System User", "last_login": None})
+		self.assertIsNone(access.new_password(email, again=True))
 
 	def test_emails_open_the_login_page(self):
 		self.as_user(self.committee)

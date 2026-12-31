@@ -254,14 +254,17 @@ def invite_unit(name: str):
 
 
 def invite(unit):
+	"""Email the login. A unit that never signed in gets a new password, one that did keeps its own."""
+	secret, sign_in = mail.login_lines(unit, again=True)
 	mail.to_unit(
 		unit.name,
 		_("Sign in for {0}").format(unit.unit_name),
 		[
 			_("This is the login of {0} for the football league.").format(unit.unit_name),
-			mail.first_time(unit.email),
+			*sign_in,
 		],
 		_("Open your unit page"),
+		secret=secret,
 	)
 
 

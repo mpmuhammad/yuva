@@ -6,7 +6,7 @@
 			<h2 class="mb-3">{{ f.name ? f.unit_name : 'New unit' }}</h2>
 			<div class="grid grid-cols-[repeat(auto-fit,minmax(210px,1fr))] gap-4"><Field v-if="!f.name" v-model="f.unit_name" label="Unit name" required /><template v-if="f.user"><Field v-model="f.secretary_name" label="Contact person" maxlength="60" required /><Field v-model="f.email" label="Login email" type="email" required /><Field v-model="f.mobile" label="Mobile number" type="tel" inputmode="numeric" placeholder="10 digits" required /></template></div>
 			<label v-if="f.name" class="mt-4 flex min-h-[44px] items-center gap-3"><input v-model="f.enabled" type="checkbox" :true-value="1" :false-value="0" class="h-5 w-5 rounded text-main" />This unit can register and sign in</label>
-			<p class="note mt-3">{{ f.user ? 'With a new email, the unit signs in with that email. We send it the login page.' : 'The unit fills in the open form without a login. When you approve it, the login is made from the contact person\'s email.' }}</p>
+			<p class="note mt-3">{{ f.user ? 'With a new email, the unit signs in with that email. We send it the username and a password.' : 'The unit fills in the open form without a login. When you approve it, the login is made from the contact person\'s email.' }}</p>
 			<div class="mt-4 flex flex-wrap gap-3"><AppButton type="submit" :loading="busy">Save unit</AppButton><AppButton look="line" @click="f = null">Cancel</AppButton></div>
 		</form>
 		<p v-if="!rows.length" class="text-muted">No units yet. The form shows only the units that you add here.</p>
