@@ -4,7 +4,7 @@
 		<p v-if="error" class="text-[18px]">{{ error }}</p>
 		<template v-if="t">
 			<p v-if="t.status === 'Correction'" class="rounded-lg border-2 border-bad p-4" role="alert"><b class="block text-bad">The committee asks you to correct this</b>{{ t.note }}</p>
-			<p v-if="open">Tap a jersey to add a member and choose the jersey number. You need the ID, a photo of it, and a photo of the member. Mark one member as captain.</p>
+			<p v-if="open">Tap a jersey to add a member and choose the jersey number. The name, jersey number and jersey size are needed. Mark one member as captain.</p>
 			<div v-if="open || t.club_logo" class="flex items-center gap-3"><ClubLogo :src="t.club_logo" :size="76" class="border border-line" /><FileBox v-if="open" class="min-w-0 flex-1" label="Club logo" field="club_logo" :url="t.club_logo" method="team.upload_logo" :params="{ token }" @done="(x) => (t = x)" /></div>
 			<p v-if="open" class="note -mt-3">The logo is shown on the live pages. You can leave it out.</p>
 			<div class="grid grid-cols-2 gap-3">
@@ -30,7 +30,7 @@ import Jersey from '@/components/Jersey.vue'
 import PhonePage from '@/components/PhonePage.vue'
 
 const props = defineProps({ token: String })
-const MISSING = { position: 'Position missing', jersey_size: 'Size missing', photo: 'Photo missing', id_proof: 'ID photo missing', consent: 'Consent missing' }
+const MISSING = { jersey_size: 'Size missing', consent: 'Tick about the ID missing' }
 const t = ref(null)
 const error = ref('')
 const busy = ref(false)
@@ -39,11 +39,11 @@ const bar = computed(() => {
 	if (!t.value) return ''
 	if (t.value.can_submit) return 'Add the team members'
 	if (['Draft', 'Correction'].includes(t.value.status)) return 'Registration is closed'
-	return t.value.status === 'Submitted' ? 'Submitted. The committee is checking the IDs.' : `Confirmed by the committee${t.value.group ? `, Group ${t.value.group}` : ''}`
+	return t.value.status === 'Submitted' ? 'Submitted. The committee is checking the team.' : `Confirmed by the committee${t.value.group ? `, Group ${t.value.group}` : ''}`
 })
 /** The members by jersey number, then an empty jersey for each member still to add. */
 const slots = computed(() => [
-	...t.value.members.map((m) => ({ key: m.no, no: m.no, name: m.full_name, note: m.missing.length ? MISSING[m.missing[0]] : `${m.position}, ${m.jersey_size}`, captain: m.is_captain, state: m.missing.length ? 'missing' : 'ready' })),
+	...t.value.members.map((m) => ({ key: m.no, no: m.no, name: m.full_name, note: m.missing.length ? MISSING[m.missing[0]] : [m.position, m.jersey_size].filter(Boolean).join(', '), captain: m.is_captain, state: m.missing.length ? 'missing' : 'ready' })),
 	...Array.from({ length: Math.max(0, t.value.size - t.value.members.length) }, (_, i) => ({ key: -1 - i, no: open.value ? '+' : '', name: open.value ? 'Add member' : '', note: 'Empty', state: 'empty' })),
 ])
 const ready = computed(() => slots.value.filter((s) => s.state === 'ready').length)

@@ -61,16 +61,17 @@
    "reqd": 1
   },
   {
+   "depends_on": "eval:doc.date_of_birth",
+   "description": "Not asked any more",
    "fieldname": "date_of_birth",
    "fieldtype": "Date",
    "label": "Date of birth",
-   "reqd": 1
+   "read_only": 1
   },
   {
    "fieldname": "mobile",
    "fieldtype": "Data",
-   "label": "Mobile",
-   "reqd": 1
+   "label": "Mobile"
   },
   {
    "fieldname": "position",
@@ -97,18 +98,21 @@
    "fieldtype": "Column Break"
   },
   {
+   "depends_on": "eval:doc.id_type",
+   "description": "Not asked any more",
    "fieldname": "id_type",
    "fieldtype": "Select",
    "label": "ID proof",
-   "options": "Aadhaar\nVoter ID\nDriving Licence\nSchool or College ID",
-   "reqd": 1
+   "options": "\nAadhaar\nVoter ID\nDriving Licence\nSchool or College ID",
+   "read_only": 1
   },
   {
-   "description": "Only the last 4 digits for Aadhaar",
+   "depends_on": "eval:doc.id_number",
+   "description": "Not asked any more",
    "fieldname": "id_number",
    "fieldtype": "Data",
    "label": "ID number",
-   "reqd": 1
+   "read_only": 1
   },
   {
    "fieldname": "photo",
@@ -116,22 +120,25 @@
    "label": "Player photo"
   },
   {
+   "depends_on": "eval:doc.id_proof",
+   "description": "Not asked any more",
    "fieldname": "id_proof",
    "fieldtype": "Attach",
-   "label": "ID proof file"
+   "label": "ID proof file",
+   "read_only": 1
   },
   {
    "default": "0",
    "fieldname": "consent",
    "fieldtype": "Check",
-   "label": "Consent given"
+   "label": "Will show the original ID, and agrees to the public name"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-30 23:00:00.000000",
+ "modified": "2026-12-31 17:00:00.000000",
  "modified_by": "Administrator",
  "module": "Yuva",
  "name": "Yuva Player",

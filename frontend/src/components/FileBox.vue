@@ -30,7 +30,6 @@ const RULES = {
 	affidavit: ['PDF or JPG, up to 5 MB', '.jpg,.jpeg,.pdf', 5120],
 	photo: ['Any photo, any size', 'image/*', 500],
 	club_logo: ['Any picture, any size', 'image/*', 1000],
-	id_proof: ['JPG, PNG or PDF, up to 2 MB', '.jpg,.jpeg,.png,.pdf', 2048],
 	logo: ['Any picture, any size. Empty edges are cut off', 'image/*', 4000],
 	affidavit_format: ['PDF, up to 5 MB', '.pdf', 5120],
 }
