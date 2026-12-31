@@ -725,6 +725,19 @@ class TestLeague(IntegrationTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			files.save(club, "club_logo", "logo.svg", b"<svg onload='alert(1)'/>", private=False)
 
+	def test_season_logo_is_trimmed(self):
+		"""A logo in the middle of a white page is cut to the logo."""
+		page = Image.new("RGB", (3000, 4000), "white")
+		page.paste("#eb3753", (500, 1000, 2500, 2000))
+		out = io.BytesIO()
+		page.save(out, "JPEG", quality=95)
+		season = self.season.reload()
+		files.save(season, "logo", "page.jpg", out.getvalue(), private=False)
+		saved = frappe.get_doc("File", {"file_url": season.logo, "attached_to_name": season.name})
+		width, height = Image.open(io.BytesIO(saved.get_content())).size
+		self.assertAlmostEqual(width / height, 2, delta=0.05)
+		self.assertEqual(width, 1600)
+
 	def test_member_rules(self):
 		a, b = self.tokens(self.approve(1, 2))
 		self.as_user("Guest")
