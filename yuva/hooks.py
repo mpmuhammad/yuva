@@ -293,7 +293,7 @@ website_redirects = [{"source": r"/league(/.*)?", "target": r"/yuva-champions-le
 add_to_apps_screen = [
 	{
 		"name": "yuva",
-		"logo": "/assets/yuva/images/logo.png",
+		"logo": "/assets/yuva/images/logo.svg",
 		"title": "Yuva League",
 		"route": "/yuva-champions-league/committee",
 		"has_permission": "yuva.league.access.is_committee",

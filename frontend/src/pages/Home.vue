@@ -16,7 +16,7 @@
 			</nav>
 			<div class="wrap grid pb-12 md:min-h-[620px] md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:items-center md:pb-16">
 				<div class="pt-[150px] md:col-start-2 md:pt-0">
-					<img :src="s.logo || `${IMAGES}/logo.png`" alt="Yuva Thiruvallur" class="w-auto object-contain" :class="s.logo ? 'h-20 rounded-lg bg-white p-1.5' : 'h-[92px] md:h-[118px]'" />
+					<img :src="s.logo || `${IMAGES}/logo.svg`" alt="Yuva Thiruvallur" class="w-auto object-contain" :class="s.logo ? 'h-20 rounded-lg bg-white p-1.5' : 'h-[92px] md:h-[118px]'" />
 					<h1 class="mt-4"><Lettering :name="s.competition_name" :season="s.season_number" class="w-full max-w-[540px]" /></h1>
 					<div class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 text-[21px] font-bold md:text-[24px]">
 						<p v-if="dates.days" class="flex items-center gap-2"><span>{{ dates.month }}</span><span v-for="d in dates.days" :key="d" class="rounded-md bg-[#964329] px-2.5 py-0.5">{{ d }}</span></p>

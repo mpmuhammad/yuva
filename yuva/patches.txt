@@ -8,3 +8,4 @@ yuva.patches.v1.rename_branch_to_unit
 yuva.patches.v1.fill_unit_and_managers
 yuva.patches.v1.one_contact_person
 yuva.patches.v1.season_two_look
+yuva.patches.v1.default_logo

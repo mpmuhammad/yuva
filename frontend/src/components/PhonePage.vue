@@ -32,5 +32,5 @@ import { computed } from 'vue'
 import { app, signOut } from '@/api'
 
 defineProps({ title: String, bar: String, back: String, backLabel: { type: String, default: 'Back' } })
-const logo = computed(() => app.season?.logo || '/assets/yuva/images/logo.png')
+const logo = computed(() => app.season?.logo || '/assets/yuva/images/logo.svg')
 </script>

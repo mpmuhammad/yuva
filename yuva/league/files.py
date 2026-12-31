@@ -13,8 +13,8 @@ RULES = {
 	# Any size is welcome: the page and `shrink` make it small. This only stops misuse of the open link.
 	"photo": (("jpg", "png", "webp"), 50 * MB),
 	"club_logo": (("jpg", "png", "webp"), 50 * MB),
+	"logo": (("jpg", "png", "webp"), 50 * MB),
 	"id_proof": (("jpg", "png", "pdf"), 2 * MB),
-	"logo": (("png", "jpg"), MB),
 	"affidavit_format": (("pdf",), 5 * MB),
 }
 
@@ -55,15 +55,28 @@ def check(field, content):
 	return kind
 
 
+def trim(image):
+	"""Cut the empty edges off a logo, so that a logo on a full page does not look tiny."""
+	image = image.convert("RGBA")
+	seen = image.getchannel("A")
+	if seen.getextrema()[0] == 255:
+		light = ImageOps.invert(image.convert("L"))
+		seen = light.point(lambda v: 255 if v > 24 else 0)
+	box = seen.getbbox()
+	return image.crop(box) if box else image
+
+
 def shrink(content, side, keep_clear=False):
 	"""A picture of at most `side` pixels, turned the right way up. A logo keeps its clear background."""
 	image = Image.open(io.BytesIO(content))
 	image.draft("RGB", (side, side))
 	image = ImageOps.exif_transpose(image)
+	if keep_clear:
+		image = trim(image)
 	image.thumbnail((side, side))
 	out = io.BytesIO()
 	if keep_clear:
-		image.convert("RGBA").save(out, "PNG", optimize=True)
+		image.save(out, "PNG", optimize=True)
 		return out.getvalue()
 	if image.mode != "RGB":
 		clear = image.convert("RGBA")
@@ -92,6 +105,8 @@ def save(doc, field, filename, content, private=True):
 		kind, content = "jpg", shrink(content, 1600)
 	elif field == "club_logo":
 		kind, content = "png", shrink(content, 512, keep_clear=True)
+	elif field == "logo":
+		kind, content = "png", shrink(content, 1600, keep_clear=True)
 	stem = os.path.splitext(os.path.basename(filename or field))[0][:60] or field
 	old = doc.get(field)
 	new = frappe.get_doc(

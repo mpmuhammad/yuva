@@ -31,7 +31,7 @@ const RULES = {
 	photo: ['Any photo, any size', 'image/*', 500],
 	club_logo: ['Any picture, any size', 'image/*', 1000],
 	id_proof: ['JPG, PNG or PDF, up to 2 MB', '.jpg,.jpeg,.png,.pdf', 2048],
-	logo: ['PNG or JPG, up to 1 MB', '.png,.jpg,.jpeg', 1024],
+	logo: ['Any picture, any size. Empty edges are cut off', 'image/*', 4000],
 	affidavit_format: ['PDF, up to 5 MB', '.pdf', 5120],
 }
 const props = defineProps({
@@ -51,7 +51,7 @@ const held = defineModel()
 const emit = defineEmits(['done'])
 const busy = ref(false)
 const error = ref('')
-const anySize = computed(() => ['photo', 'club_logo'].includes(props.field))
+const anySize = computed(() => ['photo', 'club_logo', 'logo'].includes(props.field))
 /** Logos stay PNG, because JPG has no clear background. */
 const isLogo = computed(() => ['logo', 'club_logo'].includes(props.field))
 const rule = computed(() => RULES[props.field][0])
