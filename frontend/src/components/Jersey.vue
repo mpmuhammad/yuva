@@ -13,8 +13,8 @@ const look = computed(
 	() =>
 		({
 			ready: { fill: 'var(--main)', line: 'var(--main)', dash: '0', ink: '#fff' },
-			missing: { fill: 'var(--second)', line: '#14251b', dash: '0', ink: '#14251b' },
-			empty: { fill: '#fff', line: '#6f8475', dash: '4 4', ink: '#55695b' },
+			missing: { fill: 'var(--second)', line: '#241a22', dash: '0', ink: '#241a22' },
+			empty: { fill: '#fff', line: '#8a7a8a', dash: '4 4', ink: '#5f5360' },
 		})[props.state],
 )
 </script>

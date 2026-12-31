@@ -1,7 +1,7 @@
 <template>
 	<div class="min-h-screen bg-white">
 		<header class="flex flex-wrap items-center gap-x-6 gap-y-3 bg-mist px-4 py-3 sm:px-8">
-			<router-link to="/" class="rounded-lg bg-white px-2 py-1"><img :src="app.season?.logo || '/assets/yuva/images/logo.png'" alt="Yuva Thiruvallur, live scores" class="h-12 w-auto max-w-[120px] object-contain" /></router-link>
+			<router-link to="/" class="rounded-lg bg-white px-2 py-1"><img :src="app.season?.logo || '/assets/yuva/images/logo.png'" alt="Yuva Thiruvallur, home page" class="h-12 w-auto max-w-[120px] object-contain" /></router-link>
 			<div><div class="font-semibold">Match committee</div><div v-if="app.season" class="wide text-[24px] text-main">{{ app.season.competition_name }}, Season {{ app.season.season_number }}</div></div>
 			<button v-if="app.me.user" class="ml-auto min-h-[44px] font-semibold text-main underline" @click="signOut">Sign out</button>
 		</header>

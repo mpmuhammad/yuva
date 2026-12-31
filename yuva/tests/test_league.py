@@ -12,7 +12,8 @@ from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
 
 from yuva.api import auth, committee, public, scorer, team, unit
-from yuva.league import access, files, fixtures, mail
+from yuva.league import access, files, fixtures, mail, public_cache
+from yuva.patches.v1 import season_two_look
 
 
 def jpg(n):
@@ -286,6 +287,46 @@ class TestLeague(IntegrationTestCase):
 		self.assertEqual(unit.mine(key)["person"]["contact_role"], "President")
 		self.as_user(self.committee)
 		self.assertEqual(committee.registrations()[0].contact_mobile, "9847044444")
+
+	def test_public_teams(self):
+		"""Teams show after approval, players after the committee has confirmed the team, and no private details."""
+		self.register(2)
+		email = self.approve(1)
+		self.as_user("Guest")
+		self.assertEqual(
+			[(t["unit"], t["confirmed"], t["players"]) for t in public.teams()], [("T Unit 1", False, [])]
+		)
+		self.fill(email)
+		self.as_user("Guest")
+		public_cache.clear()
+		row = public.teams()[0]
+		self.assertTrue(row["confirmed"])
+		self.assertEqual(set(row["players"][0]), {"no", "name", "position", "captain"})
+		frappe.db.set_value("Yuva Season", self.season.name, "show_lineups", 0)
+		public_cache.clear()
+		self.assertEqual(public.teams()[0]["players"], [])
+		frappe.db.set_value("Yuva Season", self.season.name, "show_teams", 0)
+		with self.assertRaises(frappe.PermissionError):
+			public.teams()
+
+	def test_season_two_look(self):
+		"""The poster's details fill what is empty, and never replace a date that the committee chose."""
+		values = {
+			"season_number": 2,
+			"is_active": 1,
+			"match_date": None,
+			"ground": None,
+			"logo": "/files/a.png",
+		}
+		frappe.db.set_value("Yuva Season", self.season.name, values)
+		season_two_look.execute()
+		doc = self.season.reload()
+		self.assertEqual((str(doc.match_date), str(doc.last_match_date)), ("2027-01-30", "2027-01-31"))
+		self.assertEqual((doc.ground, doc.logo, doc.main_color), ("Paingottayi", "/files/a.png", "#7b2d84"))
+		frappe.db.set_value("Yuva Season", doc.name, {"match_date": "2027-02-14", "last_match_date": None})
+		season_two_look.execute()
+		doc = self.season.reload()
+		self.assertEqual((str(doc.match_date), doc.last_match_date), ("2027-02-14", None))
 
 	def test_cash_payment(self):
 		"""Cash needs the name of the person who received it, and no transaction number or screenshot."""

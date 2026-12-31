@@ -29,9 +29,13 @@ class YuvaSeason(Document):
 		if self.registration_opens and self.registration_closes:
 			if getdate(self.registration_opens) > getdate(self.registration_closes):
 				frappe.throw(_("Registration must open before it closes."))
+		if self.last_match_date and (
+			not self.match_date or getdate(self.last_match_date) < getdate(self.match_date)
+		):
+			frappe.throw(_("The last match date must be after the match date."))
 		for field in ("main_color", "second_color"):
 			if self.get(field) and not re.fullmatch(r"#[0-9a-fA-F]{6}", self.get(field)):
-				frappe.throw(_("Use a colour like #0b7a3b."))
+				frappe.throw(_("Use a colour like #7b2d84."))
 		if self.draw_confirmed and any(self.has_value_changed(f) for f in FORMAT_FIELDS):
 			frappe.throw(_("The draw is confirmed. Reopen the groups before changing the format."))
 

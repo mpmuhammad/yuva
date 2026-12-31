@@ -1,7 +1,7 @@
 <template>
-	<div class="mx-auto flex min-h-screen max-w-[560px] flex-col bg-white sm:shadow-[0_0_0_1px_#cddbce]">
+	<div class="mx-auto flex min-h-screen max-w-[560px] flex-col bg-white sm:shadow-[0_0_0_1px_#e4dae3]">
 		<header class="flex items-center justify-between gap-3 px-5 py-2">
-			<router-link to="/" aria-label="Live scores"><img :src="logo" alt="Yuva Thiruvallur" class="h-14 w-auto max-w-[140px] object-contain" /></router-link>
+			<router-link to="/" aria-label="Home"><img :src="logo" alt="Yuva Thiruvallur" class="h-14 w-auto max-w-[140px] object-contain" /></router-link>
 			<div v-if="app.season" class="text-right leading-tight">
 				<div class="wide text-[21px]">{{ app.season.competition_name }}</div>
 				<div class="font-semibold text-main">Season {{ app.season.season_number }}</div>
@@ -15,7 +15,8 @@
 		<div v-if="bar" class="bg-glow px-5 py-2.5 text-[15px] font-semibold" role="status">{{ bar }}</div>
 		<main class="flex flex-1 flex-col gap-5 px-5 py-5"><slot /></main>
 		<footer class="flex flex-wrap gap-x-5 gap-y-1 border-t border-line px-5 py-3 text-[15px]">
-			<router-link to="/" class="link py-2">Live scores</router-link>
+			<router-link to="/" class="link py-2">Home</router-link>
+			<router-link to="/live" class="link py-2">Live scores</router-link>
 			<router-link v-if="app.season?.show_table" to="/table" class="link py-2">Points table</router-link>
 			<router-link v-if="app.me.unit" to="/unit" class="link py-2">My unit</router-link>
 			<router-link v-if="app.me.scorer" to="/score" class="link py-2">Update scores</router-link>

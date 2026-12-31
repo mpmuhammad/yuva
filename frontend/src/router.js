@@ -5,9 +5,10 @@ const committee = (name) => () => import(`./pages/committee/${name}.vue`)
 
 const router = createRouter({
 	history: createWebHistory(HOME),
-	scrollBehavior: (_to, _from, saved) => saved || { top: 0 },
+	scrollBehavior: (to, _from, saved) => saved || (to.hash ? { el: to.hash } : { top: 0 }),
 	routes: [
-		{ path: '/', component: () => import('./pages/Live.vue') },
+		{ path: '/', component: () => import('./pages/Home.vue') },
+		{ path: '/live', component: () => import('./pages/Live.vue') },
 		{ path: '/match/:name', component: () => import('./pages/Match.vue'), props: true },
 		{ path: '/table', component: () => import('./pages/Table.vue') },
 		// After the login page: open the page that fits the person

@@ -5,7 +5,8 @@ Built for Frappe v16 with Vue 3 and [Frappe UI](https://ui.frappe.io).
 
 | Who | Page | How they sign in |
 | --- | --- | --- |
-| Public | `/yuva-champions-league` | No sign-in |
+| Everyone | `/yuva-champions-league` | Home page: live match, registered teams, registration. No sign-in |
+| Everyone | `/yuva-champions-league/live` | All matches. No sign-in |
 | Unit, showing interest | `/yuva-champions-league/register` | No sign-in |
 | Unit, after approval | `/yuva-champions-league/unit` | Frappe login page, `/login` |
 | Team | `/yuva-champions-league/team/<key>` | The team's own link or QR code, no sign-in |

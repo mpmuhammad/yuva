@@ -7,11 +7,11 @@ const colors = {
 	// Light tints of the two season colours, see style.css
 	mist: 'var(--mist)',
 	glow: 'var(--glow)',
-	coal: '#14251b',
-	muted: '#45594c',
-	line: '#cddbce',
-	edge: '#6f8475',
-	soft: '#edf6e6',
+	coal: '#241a22',
+	muted: '#5f5360',
+	line: '#e4dae3',
+	edge: '#8a7a8a',
+	soft: 'var(--soft)',
 	bad: '#b3261e',
 }
 

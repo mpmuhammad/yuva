@@ -17,8 +17,10 @@
   "second_color",
   "s_dates",
   "match_date",
+  "last_match_date",
   "kickoff_time",
   "ground",
+  "run_by",
   "c2",
   "registration_opens",
   "registration_closes",
@@ -44,6 +46,7 @@
   "affidavit_format",
   "s_public",
   "show_live",
+  "show_teams",
   "show_timeline",
   "c5",
   "show_lineups",
@@ -85,13 +88,13 @@
    "label": "Logo"
   },
   {
-   "default": "#0b7a3b",
+   "default": "#7b2d84",
    "fieldname": "main_color",
    "fieldtype": "Color",
    "label": "Main colour"
   },
   {
-   "default": "#a4c63d",
+   "default": "#ffc20a",
    "fieldname": "second_color",
    "fieldtype": "Color",
    "label": "Second colour"
@@ -108,6 +111,12 @@
    "label": "Match date"
   },
   {
+   "description": "Only if the matches take more than one day",
+   "fieldname": "last_match_date",
+   "fieldtype": "Date",
+   "label": "Last match date"
+  },
+  {
    "fieldname": "kickoff_time",
    "fieldtype": "Time",
    "label": "First kick-off"
@@ -117,6 +126,13 @@
    "fieldtype": "Link",
    "label": "Ground",
    "options": "Yuva Ground"
+  },
+  {
+   "description": "Shown on the home page, such as MYL Thiruvallur",
+   "fieldname": "run_by",
+   "fieldtype": "Data",
+   "label": "Run by",
+   "length": 80
   },
   {
    "fieldname": "c2",
@@ -275,6 +291,12 @@
   },
   {
    "default": "1",
+   "fieldname": "show_teams",
+   "fieldtype": "Check",
+   "label": "Registered teams"
+  },
+  {
+   "default": "1",
    "fieldname": "show_timeline",
    "fieldtype": "Check",
    "label": "Match timeline"
@@ -300,7 +322,7 @@
  "index_web_pages_for_search": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-30 16:29:14.661422",
+ "modified": "2026-12-31 11:30:00.000000",
  "modified_by": "Administrator",
  "module": "Yuva",
  "name": "Yuva Season",
