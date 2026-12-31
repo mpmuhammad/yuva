@@ -65,14 +65,14 @@
 					<template v-if="canAdd(t)">
 						<AppButton v-if="t.members.length < d.players_per_team" class="w-full" @click="router.push(`${pathOf(t)}/new`)">Add a team member</AppButton>
 						<AppButton v-else class="w-full" @click="router.push(pathOf(t))">Check and submit the team</AppButton>
-						<router-link :to="pathOf(t)" class="link self-start py-2">Team page, club logo and captain</router-link>
+						<router-link :to="pathOf(t)" class="link self-start">Team page, club logo and captain</router-link>
 						<h3 class="mt-1 border-t border-line pt-4 text-[19px]">Or let the team add them</h3>
 						<TeamLink :link="t.link" :name="t.club_name" quiet />
 					</template>
 					<details v-if="t.members.length && !canAdd(t)"><summary class="min-h-[44px] cursor-pointer py-2 font-semibold">Members added: {{ t.members.length }}</summary><ul><li v-for="m in t.members" :key="m.no" class="grid grid-cols-[34px_minmax(0,1fr)] py-0.5"><b class="text-main">{{ m.no }}</b>{{ m.name }}</li></ul></details>
 					<div class="border-t border-line pt-3">
 						<form v-if="manager?.team === t.name" class="flex flex-col gap-3" @submit.prevent="saveManager"><Field v-model="manager.manager_name" label="Team manager" required /><Field v-model="manager.manager_mobile" label="Phone number" type="tel" inputmode="numeric" required /><Field v-model="manager.manager_email" label="Email" type="email" :help="t.manager_email ? 'A new email gets a new link. The old link and QR code stop working.' : 'We email the team link to the manager.'" required /><div class="grid grid-cols-2 gap-2.5"><AppButton type="submit" :loading="busy">Save</AppButton><AppButton look="line" @click="manager = null">Cancel</AppButton></div></form>
-						<template v-else><p v-if="t.manager_name">Manager: <b>{{ t.manager_name }}</b>, {{ t.manager_mobile }}<br /><span class="break-all">{{ t.manager_email }}</span></p><p v-else>No team manager.</p><div class="flex flex-wrap gap-x-5"><button class="link min-h-[44px]" @click="edit(t)">{{ t.manager_name ? 'Change manager' : 'Add a manager' }}</button><template v-if="['Draft', 'Correction'].includes(t.status)"><button class="link min-h-[44px]" @click="emailLink(t)">Email the link again</button><button class="link min-h-[44px] !text-bad" @click="renew(t)">Make a new link</button></template></div></template>
+						<template v-else><p v-if="t.manager_name">Manager: <b>{{ t.manager_name }}</b>, {{ t.manager_mobile }}<br /><span class="break-all">{{ t.manager_email }}</span></p><p v-else>No team manager.</p><div class="flex flex-wrap gap-2 mt-2"><button class="link min-h-[44px]" @click="edit(t)">{{ t.manager_name ? 'Change manager' : 'Add a manager' }}</button><template v-if="['Draft', 'Correction'].includes(t.status)"><button class="link min-h-[44px]" @click="emailLink(t)">Email the link again</button><button class="link min-h-[44px] !text-bad" @click="renew(t)">Make a new link</button></template></div></template>
 					</div>
 				</section>
 				<p v-if="d.last_date" class="note">The teams must finish before the end of {{ day(d.last_date) }}.</p>

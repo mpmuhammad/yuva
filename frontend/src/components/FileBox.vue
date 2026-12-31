@@ -10,7 +10,7 @@
 				<template v-else-if="error">{{ error }}</template>
 				<span v-else-if="held" class="break-all">{{ held.name }}</span>
 				<template v-else-if="url === true">Uploaded</template>
-				<a v-else-if="url" :href="url" target="_blank" rel="noopener" class="link">Uploaded, open file</a>
+				<a v-else-if="url" :href="url" target="_blank" rel="noopener" class="textlink">Uploaded, open file</a>
 				<template v-else>{{ rule }}</template>
 			</div>
 		</div>
