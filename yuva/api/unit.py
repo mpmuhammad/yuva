@@ -104,7 +104,7 @@ def team_out(team):
 		"manager_mobile": team.manager_mobile,
 		"link": team.link(),
 		"ready": ready,
-		"members": [p.full_name for p in players],
+		"members": [{"no": p.jersey_no, "name": p.full_name, "ready": not missing(p)} for p in players],
 	}
 
 

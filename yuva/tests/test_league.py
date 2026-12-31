@@ -738,6 +738,39 @@ class TestLeague(IntegrationTestCase):
 		self.assertAlmostEqual(width / height, 2, delta=0.05)
 		self.assertEqual(width, 1600)
 
+	def test_jersey_number(self):
+		email = self.approve(1)
+		token = self.tokens(email)[0]
+		name = frappe.db.get_value("Yuva Team", {"link_token": token})
+		self.as_user("Guest")
+		self.n = 1
+		with self.assertRaisesRegex(frappe.ValidationError, "1 to 99"):
+			team.save_member(token, 0, self.player())
+		with self.assertRaisesRegex(frappe.ValidationError, "1 to 99"):
+			team.save_member(token, 0, self.player(jersey_no="100"))
+		out = team.save_member(token, 0, self.player(jersey_no="77"))
+		self.assertEqual([m["no"] for m in out["members"]], [77])
+		player = frappe.db.get_value("Yuva Player", {"team": name})
+		self.n = 2
+		with self.assertRaisesRegex(frappe.ValidationError, "77 is already taken"):
+			team.save_member(token, 0, self.player(jersey_no="77"))
+		out = team.save_member(token, 0, self.player(jersey_no="7"))
+		self.assertEqual([m["no"] for m in out["members"]], [7, 77])
+		# A new number stays with the same member.
+		out = team.save_member(token, 77, {"jersey_no": "10", "consent": 1})
+		self.assertEqual([m["no"] for m in out["members"]], [7, 10])
+		self.assertEqual(frappe.db.get_value("Yuva Player", player, "jersey_no"), 10)
+		with self.assertRaisesRegex(frappe.ValidationError, "7 is already taken"):
+			team.save_member(token, 10, {"jersey_no": "7", "consent": 1})
+		self.as_user(email)
+		members = unit.mine()["teams"][0]["members"]
+		self.assertEqual([(m["no"], m["ready"]) for m in members], [(7, False), (10, False)])
+		# A removed member frees the number.
+		self.as_user("Guest")
+		team.remove_member(token, 7)
+		out = team.save_member(token, 0, self.player(jersey_no="7"))
+		self.assertEqual([m["no"] for m in out["members"]], [7, 10])
+
 	def test_member_rules(self):
 		a, b = self.tokens(self.approve(1, 2))
 		self.as_user("Guest")
@@ -759,9 +792,13 @@ class TestLeague(IntegrationTestCase):
 		team.save_member(b, 1, self.player(full_name="P3", date_of_birth="1991-02-02", **four))
 		with self.assertRaises(frappe.ValidationError):
 			team.submit(a)
-		with self.assertRaises(frappe.ValidationError):
+		# A team of three can use the number 4, but cannot have a fourth member.
+		team.save_member(
+			a, 4, self.player(full_name="P4", date_of_birth="1992-02-02", id_number="ABC9999999")
+		)
+		with self.assertRaisesRegex(frappe.ValidationError, "already has 3"):
 			team.save_member(
-				a, 4, self.player(full_name="P4", date_of_birth="1992-02-02", id_number="ABC9999999")
+				a, 5, self.player(full_name="P5", date_of_birth="1993-02-02", id_number="ABC8888888")
 			)
 
 	# competition

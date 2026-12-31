@@ -1,7 +1,7 @@
 <template>
 	<div class="flex flex-col gap-3">
 		<img v-if="picture" :src="picture" :alt="`QR code for ${name}: ${use}`" class="mx-auto w-full max-w-[250px]" />
-		<div class="grid grid-cols-2 gap-2.5"><AppButton @click="share">Share link</AppButton><AppButton look="line" @click="download">Save QR</AppButton></div>
+		<div class="grid grid-cols-2 gap-2.5"><AppButton :look="quiet ? 'line' : 'main'" @click="share">Share link</AppButton><AppButton look="line" @click="download">Save QR</AppButton></div>
 	</div>
 </template>
 
@@ -14,6 +14,8 @@ import AppButton from './AppButton.vue'
 const props = defineProps({
 	link: String,
 	name: String,
+	/** When the page has a more important button of its own. */
+	quiet: Boolean,
 	/** What the link is for. Shown under the saved QR code. */
 	use: { type: String, default: 'add the team members' },
 })

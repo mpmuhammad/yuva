@@ -6,6 +6,7 @@ A link can be passed on, so the page never sends back a date of birth, a full ph
 import frappe
 from frappe import _
 from frappe.rate_limiter import rate_limit
+from frappe.utils import cint
 
 from yuva.api.unit import check_open
 from yuva.league import access, files
@@ -89,9 +90,12 @@ def get(token: str):
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 @rate_limit(limit=300, seconds=3600)
 def save_member(token: str, no: int, values: dict):
-	"""Add a member, or change one. When changing, an empty field keeps what is already saved."""
+	"""Add a member, or change the one who has the jersey number `no`. A new member has no number yet: 0.
+
+	When changing, an empty field keeps what is already saved.
+	"""
 	team = find_open(token)
-	name = frappe.db.get_value("Yuva Player", {"team": team.name, "jersey_no": no})
+	name = no and frappe.db.get_value("Yuva Player", {"team": team.name, "jersey_no": no})
 	doc = (
 		frappe.get_doc("Yuva Player", name)
 		if name
@@ -101,6 +105,8 @@ def save_member(token: str, no: int, values: dict):
 	if new.get("id_type", doc.id_type) != doc.id_type and not new.get("id_number"):
 		frappe.throw(_("Enter the number of the new ID."))
 	doc.update(new)
+	if values.get("jersey_no"):
+		doc.jersey_no = cint(values["jersey_no"])
 	doc.consent = int(bool(values.get("consent")))
 	if "is_captain" in values:
 		doc.is_captain = int(bool(values["is_captain"]))
