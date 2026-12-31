@@ -1,5 +1,5 @@
 <template>
-	<PhonePage back="/" back-label="All matches" :bar="offline ? 'No connection. Showing the last score.' : ''">
+	<PhonePage back="/live" back-label="All matches" :bar="offline ? 'No connection. Showing the last score.' : ''">
 		<template #top>
 			<template v-if="m">
 				<h1 class="!text-[18px] !font-semibold [font-stretch:100%]">{{ matchLine(m) }}</h1>
@@ -14,8 +14,8 @@
 				<li v-for="e in [...m.events].reverse()" :key="e.name" class="grid grid-cols-[70px_30px_minmax(0,1fr)] items-center gap-2.5 border-b border-line py-3">
 					<span class="text-[20px] font-extrabold text-main">{{ e.minute }} min</span>
 					<svg aria-hidden="true" width="28" height="28" viewBox="0 0 28 28">
-						<template v-if="e.score"><circle cx="14" cy="14" r="11" fill="#fff" stroke="#14251b" stroke-width="2" /><circle cx="14" cy="14" r="4" fill="#14251b" /></template>
-						<rect v-else x="8" y="4" width="13" height="20" rx="2" :fill="e.type === 'Red Card' ? '#b3261e' : '#e8b500'" stroke="#14251b" stroke-width="1.5" />
+						<template v-if="e.score"><circle cx="14" cy="14" r="11" fill="#fff" stroke="#241a22" stroke-width="2" /><circle cx="14" cy="14" r="4" fill="#241a22" /></template>
+						<rect v-else x="8" y="4" width="13" height="20" rx="2" :fill="e.type === 'Red Card' ? '#b3261e' : '#e8b500'" stroke="#241a22" stroke-width="1.5" />
 					</svg>
 					<span><span class="block text-[18px] font-bold">{{ e.score ? `${e.type === 'Goal' ? 'Goal' : 'Own goal'}, ${e.score[0]} : ${e.score[1]}` : e.type === 'Red Card' ? 'Red card' : 'Yellow card' }}</span><span class="text-muted">{{ [e.player, m[`name_${e.side}`]].filter(Boolean).join(', ') }}</span></span>
 				</li>

@@ -40,7 +40,7 @@ async function download() {
 	const pen = canvas.getContext('2d')
 	pen.fillStyle = '#fff'
 	pen.fillRect(0, 0, 900, 1100)
-	pen.fillStyle = '#14251b'
+	pen.fillStyle = '#241a22'
 	pen.textAlign = 'center'
 	let size = 72
 	do pen.font = `800 ${size}px "Anek Latin Variable", "Anek Malayalam Variable", sans-serif`

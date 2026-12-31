@@ -36,7 +36,7 @@ def send(recipients, subject, paragraphs, button=None, link=None, more=()):
 			continue
 		body += (
 			f'<p><a href="{escape_html(url)}" style="display:inline-block;padding:12px 20px;'
-			f'background:#0b7a3b;color:#ffffff;border-radius:8px;text-decoration:none">{escape_html(text)}</a></p>'
+			f'background:#7b2d84;color:#ffffff;border-radius:8px;text-decoration:none">{escape_html(text)}</a></p>'
 		)
 	try:
 		frappe.sendmail(recipients=recipients, subject=subject, message=body, delayed=True)

@@ -5,10 +5,10 @@ from yuva.api.public import match_list, team_names
 from yuva.league import access, checks, files, fixtures, mail
 
 SETTINGS = (
-	"competition_name", "season_number", "main_color", "second_color", "match_date", "kickoff_time", "ground",
+	"competition_name", "season_number", "main_color", "second_color", "match_date", "last_match_date", "kickoff_time", "ground", "run_by",
 	"registration_opens", "registration_closes", "committee_contact", "format", "number_of_groups", "teams_through",
 	"win_points", "draw_points", "tie_breaker", "half_minutes", "break_minutes", "knockout_level",
-	"max_teams_per_unit", "players_per_team", "fee_per_team", "upi_id", "show_live", "show_timeline",
+	"max_teams_per_unit", "players_per_team", "fee_per_team", "upi_id", "show_live", "show_teams", "show_timeline",
 	"show_lineups", "show_table",
 )  # fmt: skip
 
@@ -165,7 +165,13 @@ def new_season(season_number: int):
 	old = access.active_season(throw=False)
 	doc = frappe.new_doc("Yuva Season")
 	if old:
-		dated = ("season_number", "match_date", "registration_opens", "registration_closes")
+		dated = (
+			"season_number",
+			"match_date",
+			"last_match_date",
+			"registration_opens",
+			"registration_closes",
+		)
 		doc.update({k: old.get(k) for k in (*SETTINGS, "logo", "affidavit_format") if k not in dated})
 	doc.update({"season_number": season_number, "is_active": 1})
 	doc.insert()

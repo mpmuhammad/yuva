@@ -59,8 +59,8 @@ async function load() {
 export function applySeason() {
 	const s = app.season
 	if (!s) return
-	document.documentElement.style.setProperty('--main', s.main_color || '#0b7a3b')
-	document.documentElement.style.setProperty('--second', s.second_color || '#a4c63d')
+	document.documentElement.style.setProperty('--main', s.main_color || '#7b2d84')
+	document.documentElement.style.setProperty('--second', s.second_color || '#ffc20a')
 	document.title = `${s.competition_name}, Season ${s.season_number}`
 }
 

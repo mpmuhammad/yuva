@@ -5,7 +5,7 @@
 		<form v-if="v" class="flex flex-wrap items-start gap-9" @submit.prevent="save">
 			<div class="flex min-w-0 flex-[999_1_580px] flex-col gap-8">
 				<section><h2 class="mb-3">Name and look</h2><div class="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-4"><Field v-model="v.competition_name" label="Competition name" required /><Field v-model="v.main_color" label="Main colour" type="color" /><Field v-model="v.second_color" label="Second colour" type="color" /></div><FileBox class="mt-4" label="Logo" field="logo" :url="v.logo" method="committee.upload_setting" @done="(x) => setFile(x, 'logo')" /></section>
-				<section><h2 class="mb-3">Dates and ground</h2><div class="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-4"><Field v-model="v.match_date" label="Match date" type="date" /><Field v-model="v.kickoff_time" label="First kick-off" type="time" /><Field v-model="v.ground" label="Ground" list="grounds" /><Field v-model="v.registration_opens" label="Registration opens" type="date" /><Field v-model="v.registration_closes" label="Last date to register" type="date" /><Field v-model="v.committee_contact" label="Committee contact" type="tel" /></div><datalist id="grounds"><option v-for="g in data.grounds" :key="g" :value="g" /></datalist></section>
+				<section><h2 class="mb-3">Dates and ground</h2><div class="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-4"><Field v-model="v.match_date" label="Match date" type="date" /><Field v-model="v.last_match_date" label="Last match date, if more days" type="date" /><Field v-model="v.kickoff_time" label="First kick-off" type="time" /><Field v-model="v.ground" label="Ground" list="grounds" /><Field v-model="v.run_by" label="Run by" maxlength="80" /><Field v-model="v.registration_opens" label="Registration opens" type="date" /><Field v-model="v.registration_closes" label="Last date to register" type="date" /><Field v-model="v.committee_contact" label="Committee contact" type="tel" /></div><datalist id="grounds"><option v-for="g in data.grounds" :key="g" :value="g" /></datalist></section>
 				<section><h2 class="mb-3">Format and points</h2><p v-if="data.season.draw_confirmed" class="mb-3 rounded-lg bg-soft p-3">The draw is confirmed. Change the groups first if you need another format.</p>
 					<div class="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-4">
 						<Field v-model="v.format" label="Format" :options="[{ value: 'Groups then Knockout', label: 'Groups, then knockout' }, 'League', 'Knockout']" :disabled="!!data.season.draw_confirmed" />
@@ -33,7 +33,7 @@ import AppButton from '@/components/AppButton.vue'
 import Field from '@/components/Field.vue'
 import FileBox from '@/components/FileBox.vue'
 
-const SHOWS = [['show_live', 'Live scores'], ['show_timeline', 'Match timeline'], ['show_lineups', 'Team line-ups'], ['show_table', 'Groups and points table']]
+const SHOWS = [['show_live', 'Live scores'], ['show_teams', 'Registered teams'], ['show_timeline', 'Match timeline'], ['show_lineups', 'Team line-ups'], ['show_table', 'Groups and points table']]
 const tint = (color, part) => `color-mix(in srgb, ${color} ${part}%, white)`
 const data = ref(null)
 const v = ref(null)

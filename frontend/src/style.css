@@ -3,22 +3,24 @@
 @import 'frappe-ui/style.css';
 
 :root {
-	--main: #0b7a3b;
-	--second: #a4c63d;
-	--mist: #eaf5ec;
-	--glow: #e2edc0;
+	--main: #7b2d84;
+	--second: #ffc20a;
+	--mist: #f3ebf4;
+	--glow: #ffeaad;
+	--soft: #fff8e3;
 	color-scheme: light;
 }
 @supports (color: color-mix(in srgb, red, white)) {
 	:root {
 		--mist: color-mix(in srgb, var(--main) 9%, white);
 		--glow: color-mix(in srgb, var(--second) 34%, white);
+		--soft: color-mix(in srgb, var(--second) 11%, white);
 	}
 }
 body {
 	margin: 0;
 	background: #fff;
-	color: #14251b;
+	color: #241a22;
 	font: 500 16px/1.4 'Anek Latin Variable', 'Anek Malayalam Variable', sans-serif;
 }
 #app button,
@@ -46,7 +48,7 @@ h3 {
 	font-weight: 700;
 }
 :focus-visible {
-	outline: 3px solid #14251b !important;
+	outline: 3px solid #241a22 !important;
 	outline-offset: 2px;
 }
 

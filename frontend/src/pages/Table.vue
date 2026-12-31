@@ -1,5 +1,5 @@
 <template>
-	<PhonePage back="/" back-label="Live scores" :title="group ? group.label : 'Knockout'" :bar="group && app.season.format === 'Groups then Knockout' ? `The first ${app.season.teams_through} in each group go to the knockout` : ''">
+	<PhonePage back="/live" back-label="Live scores" :title="group ? group.label : 'Knockout'" :bar="group && app.season.format === 'Groups then Knockout' ? `The first ${app.season.teams_through} in each group go to the knockout` : ''">
 		<p v-if="error" class="text-bad">{{ error }}</p>
 		<template v-if="data">
 			<Tabs v-if="tabs.length > 1" v-model="tab" :tabs="tabs" />

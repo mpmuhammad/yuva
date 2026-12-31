@@ -6,10 +6,10 @@ from frappe import _
 from yuva.league import access, fixtures, public_cache, scoring
 
 SEASON_FIELDS = (
-	"name", "competition_name", "season_number", "logo", "main_color", "second_color", "match_date",
+	"name", "competition_name", "season_number", "logo", "main_color", "second_color", "match_date", "last_match_date", "run_by",
 	"kickoff_time", "ground", "registration_opens", "registration_closes", "committee_contact", "format",
 	"half_minutes", "teams_through", "max_teams_per_unit", "players_per_team", "fee_per_team",
-	"draw_confirmed", "show_live", "show_timeline", "show_lineups", "show_table",
+	"draw_confirmed", "show_live", "show_teams", "show_timeline", "show_lineups", "show_table",
 )  # fmt: skip
 
 
@@ -92,6 +92,49 @@ def live():
 
 
 @frappe.whitelist(allow_guest=True, methods=["GET"])
+def teams():
+	"""The teams of approved units. The players come only after the committee has confirmed the team."""
+	doc = access.active_season()
+	need(doc, "show_teams")
+
+	def make():
+		approved = frappe.get_all(
+			"Yuva Unit Registration", {"season": doc.name, "status": "Approved"}, pluck="name"
+		)
+		rows = frappe.get_all(
+			"Yuva Team",
+			filters={"registration": ["in", approved or [""]]},
+			fields=["name", "team_name", "unit", "group_name", "club_logo", "status"],
+			order_by="team_name",
+		)
+		confirmed = [t.name for t in rows if t.status == "Confirmed"]
+		players = frappe.get_all(
+			"Yuva Player",
+			filters={"team": ["in", (confirmed if doc.show_lineups else []) or [""]]},
+			fields=["team", "jersey_no", "full_name", "position", "is_captain"],
+			order_by="jersey_no",
+		)
+		return [
+			{
+				"name": t.name,
+				"team_name": t.team_name,
+				"unit": t.unit,
+				"group": t.group_name,
+				"logo": t.club_logo,
+				"confirmed": t.status == "Confirmed",
+				"players": [player_out(p) for p in players if p.team == t.name],
+			}
+			for t in rows
+		]
+
+	return public_cache.get(f"teams:{doc.name}", make)
+
+
+def player_out(p):
+	return {"no": p.jersey_no, "name": p.full_name, "position": p.position, "captain": bool(p.is_captain)}
+
+
+@frappe.whitelist(allow_guest=True, methods=["GET"])
 def match(name: str):
 	doc = access.active_season()
 	need(doc, "show_live")
@@ -113,17 +156,7 @@ def match(name: str):
 			m.events = events(name, full_name, m)
 		if doc.show_lineups:
 			m.lineups = {
-				side: [
-					{
-						"no": p.jersey_no,
-						"name": p.full_name,
-						"position": p.position,
-						"captain": bool(p.is_captain),
-					}
-					for p in players
-					if p.team == m[f"team_{side}"]
-				]
-				for side in ("a", "b")
+				side: [player_out(p) for p in players if p.team == m[f"team_{side}"]] for side in ("a", "b")
 			}
 		m.half_minutes = doc.half_minutes
 		m.break_minutes = doc.break_minutes

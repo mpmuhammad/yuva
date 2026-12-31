@@ -7,3 +7,4 @@ yuva.patches.v1.rename_branch_to_unit
 # Patches added in this section will be executed after doctypes are migrated
 yuva.patches.v1.fill_unit_and_managers
 yuva.patches.v1.one_contact_person
+yuva.patches.v1.season_two_look

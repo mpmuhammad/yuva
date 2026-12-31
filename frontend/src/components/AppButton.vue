@@ -4,7 +4,7 @@
 		:disabled="disabled"
 		:type="type"
 		class="!h-auto min-h-[48px] !rounded-lg !px-4 !text-[17px] !font-bold"
-		:class="disabled ? '!border-transparent !bg-[#dde7dc] !text-muted' : LOOKS[look]"
+		:class="disabled ? '!border-transparent !bg-[#e6dfe6] !text-muted' : LOOKS[look]"
 	>
 		<slot />
 	</Button>
