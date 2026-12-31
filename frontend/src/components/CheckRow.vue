@@ -11,7 +11,7 @@
 				<h2 class="!text-[21px]">{{ title }}</h2>
 				<p class="mt-0.5 break-words" :class="bad ? 'font-semibold text-bad' : done ? '' : 'text-muted'">{{ text }}</p>
 			</div>
-			<button v-if="action" type="button" class="min-h-[44px] rounded-lg px-4 font-bold" :class="open || (done && !bad) ? 'text-main underline' : 'bg-main text-white'" :aria-label="`${action} ${name}`" :aria-expanded="$slots.default ? open : undefined" @click="$emit('toggle')">{{ open ? 'Close' : action }}</button>
+			<button v-if="action" type="button" class="min-h-[44px] rounded-lg px-4 font-bold" :class="open || (done && !bad) ? 'border-2 border-main bg-white text-main' : 'bg-main text-white'" :aria-label="`${action} ${name}`" :aria-expanded="$slots.default ? open : undefined" @click="$emit('toggle')">{{ open ? 'Close' : action }}</button>
 		</div>
 		<div v-if="open" class="mt-4 flex flex-col gap-3"><slot /></div>
 	</li>

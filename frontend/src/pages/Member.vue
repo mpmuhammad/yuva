@@ -11,7 +11,7 @@
 			<FileBox label="Member photo (optional)" field="photo" :url="!!m?.photo" method="team.upload_file" :params="{ token, no: saved }" :before="keep" @done="set" />
 			<label class="grid grid-cols-[24px_minmax(0,1fr)] gap-3 rounded-lg bg-soft p-4"><input v-model="f.consent" type="checkbox" required class="mt-0.5 h-6 w-6 rounded border-edge text-main" /><span><b>The member will show the original ID when the committee asks for it.</b><span class="mt-1 block">The member also agrees that the name, number and position are shown on the public pages. For a member under 18, a parent has agreed.</span></span></label>
 			<AppButton type="submit" class="mt-auto w-full" :loading="busy">Save member</AppButton>
-			<button v-if="m" type="button" class="min-h-[44px] font-bold text-bad underline" @click="remove">Remove this member</button>
+			<button v-if="m" type="button" class="link !text-bad" @click="remove">Remove this member</button>
 		</form>
 	</PhonePage>
 </template>

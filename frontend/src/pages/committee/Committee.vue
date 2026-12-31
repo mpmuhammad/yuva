@@ -3,7 +3,7 @@
 		<header class="flex flex-wrap items-center gap-x-6 gap-y-3 bg-mist px-4 py-3 sm:px-8">
 			<router-link to="/" class="rounded-lg bg-white px-2 py-1"><img :src="app.season?.logo || '/assets/yuva/images/logo.svg'" alt="Yuva Thiruvallur, home page" class="h-12 w-auto max-w-[120px] object-contain" /></router-link>
 			<div><div class="font-semibold">Match committee</div><div v-if="app.season" class="wide text-[24px] text-main">{{ app.season.competition_name }}, Season {{ app.season.season_number }}</div></div>
-			<button v-if="app.me.user" class="ml-auto min-h-[44px] font-semibold text-main underline" @click="signOut">Sign out</button>
+			<button v-if="app.me.user" class="link ml-auto" @click="signOut">Sign out</button>
 		</header>
 		<template v-if="app.me.committee">
 			<nav class="flex gap-1 overflow-x-auto bg-glow px-2 sm:px-6" aria-label="Committee">

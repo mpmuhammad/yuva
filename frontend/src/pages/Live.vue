@@ -12,7 +12,7 @@
 				</span>
 				<span class="block">
 					<template v-if="m.last_goal">Last goal: {{ m.last_goal.name }}, {{ m.last_goal.minute }} min. </template>
-					<span class="font-bold text-main underline">Match details</span>
+					<span class="link">Match details</span>
 				</span>
 			</router-link>
 		</template>

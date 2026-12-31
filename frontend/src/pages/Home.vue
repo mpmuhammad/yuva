@@ -5,14 +5,14 @@
 				<source media="(max-width: 767px)" :srcset="`${IMAGES}/stadium-small.webp`" />
 				<img :src="`${IMAGES}/stadium.webp`" alt="" class="h-full w-full object-cover" fetchpriority="high" />
 			</picture>
-			<nav class="wrap flex items-center justify-end gap-x-7 py-4 text-[17px] font-semibold" aria-label="Main">
-				<div class="mr-auto hidden gap-x-7 md:flex">
+			<nav class="wrap flex items-center justify-end gap-2.5 py-4 text-[17px] font-semibold" aria-label="Main">
+				<div class="mr-auto hidden gap-2.5 md:flex">
 					<a v-if="s.show_live" href="#matches" class="nav">Matches</a>
 					<a v-if="s.show_teams" href="#teams" class="nav">Teams</a>
-					<a href="#register" class="nav">Registration</a>
 					<router-link v-if="s.show_table && s.draw_confirmed" to="/table" class="nav">Points table</router-link>
 				</div>
 				<button type="button" class="nav" @click="enter">{{ app.me.user ? 'My page' : 'Sign in' }}</button>
+				<router-link v-if="open" to="/register" class="nav !hidden !border-second !bg-second !text-coal md:!inline-flex">Register</router-link>
 			</nav>
 			<div class="wrap grid pb-12 md:min-h-[620px] md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:items-center md:pb-16">
 				<div class="pt-[150px] md:col-start-2 md:pt-0">
@@ -23,11 +23,11 @@
 						<p v-else>{{ dates.text }}</p>
 						<p v-if="s.ground">{{ s.ground }}</p>
 					</div>
-					<div class="mt-7 flex flex-wrap gap-3">
-						<router-link v-if="s.registration === 'open'" to="/register" class="button bg-second text-coal">Register your unit</router-link>
-						<a v-if="s.show_live && matches?.length" href="#matches" class="button" :class="s.registration === 'open' ? 'border-2 border-white' : 'bg-second text-coal'">{{ live.length ? 'Watch the live score' : 'See the matches' }}</a>
-						<button v-if="!app.me.user" type="button" class="button border-2 border-white" @click="enter">Sign in</button>
+					<div class="mt-7 flex flex-wrap items-center gap-3">
+						<router-link v-if="open" ref="heroButton" to="/register" class="button big w-full bg-second text-coal sm:w-auto">Register your unit</router-link>
+						<a v-if="s.show_live && matches?.length" href="#matches" class="button" :class="open ? 'border-2 border-white' : 'big bg-second text-coal'">{{ live.length ? 'Watch the live score' : 'See the matches' }}</a>
 					</div>
+					<p v-if="open && s.registration_closes" class="mt-3 text-[18px]">Last date to register: <b>{{ day(s.registration_closes) }}</b></p>
 				</div>
 			</div>
 		</header>
@@ -42,17 +42,19 @@
 							<span class="wide whitespace-nowrap text-[76px] !leading-none md:text-[136px]">{{ scoreLine(m) }}</span>
 							<span class="wide break-words text-[23px] md:text-left md:text-[44px]">{{ m.name_b }}</span>
 						</span>
-						<span class="mt-3 block text-[17px]"><template v-if="m.last_goal">Last goal: {{ m.last_goal.name }}, {{ m.last_goal.minute }} min. </template><span class="font-bold underline">Match details</span></span>
+						<span class="mt-3 block text-[17px]"><template v-if="m.last_goal">Last goal: {{ m.last_goal.name }}, {{ m.last_goal.minute }} min. </template></span><span class="link mt-4 !border-coal !bg-transparent !text-coal">Match details</span>
 					</router-link>
 				</div>
 			</section>
+
+			<RegisterTicket v-if="open" ref="ticket" :season="s" />
 
 			<section v-if="s.show_live" id="matches" class="wrap split">
 				<div>
 					<h2>Matches</h2>
 					<p class="mt-3">{{ matches?.length ? 'Scores refresh by themselves.' : begins }}</p>
 					<p v-if="offline" class="mt-2 font-semibold" role="status">No connection. Showing the last scores.</p>
-					<p v-if="matches?.length" class="mt-4 flex flex-col items-start gap-1"><router-link to="/live" class="link py-2">All matches</router-link><router-link v-if="s.show_table && s.draw_confirmed" to="/table" class="link py-2">Groups and points table</router-link></p>
+					<p v-if="matches?.length" class="mt-5 flex flex-wrap gap-2.5"><router-link to="/live" class="link">All matches</router-link><router-link v-if="s.show_table && s.draw_confirmed" to="/table" class="link">Groups and points table</router-link></p>
 				</div>
 				<div v-if="matches?.length" class="grid gap-x-12 gap-y-9 lg:grid-cols-2">
 					<div v-if="next.length"><h3>Next</h3><MatchRow v-for="m in next" :key="m.name" :match="m" stage /></div>
@@ -85,18 +87,7 @@
 				</div>
 			</section>
 
-			<section id="register" class="bg-main text-white">
-				<div class="wrap split !items-start">
-					<div>
-						<h2>{{ TITLES[s.registration] }}</h2>
-						<p class="mt-3">{{ registerText }}</p>
-						<router-link v-if="s.registration === 'open'" to="/register" class="button mt-6 bg-second text-coal">Register your unit</router-link>
-					</div>
-					<ol v-if="s.registration !== 'closed'" class="grid gap-x-10 gap-y-7 md:grid-cols-3">
-						<li v-for="([title, text], i) in steps" :key="title"><span class="wide text-[46px] !leading-none text-second">{{ i + 1 }}</span><h3 class="mt-2">{{ title }}</h3><p class="mt-1">{{ text }}</p></li>
-					</ol>
-				</div>
-			</section>
+			<RegisterTicket v-if="!open" :season="s" />
 
 			<section class="wrap split">
 				<h2>{{ app.me.user ? 'You are signed in' : 'Sign in' }}</h2>
@@ -107,29 +98,32 @@
 			</section>
 		</main>
 
-		<footer class="bg-[#171009] py-9 text-white">
+		<footer class="bg-[#171009] py-9 text-white" :class="open && 'max-md:pb-28'">
 			<div class="wrap flex flex-wrap items-end justify-between gap-x-12 gap-y-6">
-				<div><p class="wide text-[27px]">Yuva Thiruvallur</p><p v-if="s.run_by">Run by {{ s.run_by }}</p><p v-if="s.committee_contact" class="mt-2">Committee: <a class="underline" :href="`tel:${s.committee_contact}`">{{ s.committee_contact }}</a></p></div>
-				<div class="flex flex-wrap gap-x-7"><router-link v-if="s.show_live" to="/live" class="nav">Live scores</router-link><router-link v-if="s.show_table" to="/table" class="nav">Points table</router-link><router-link v-if="s.registration === 'open'" to="/register" class="nav">Register your unit</router-link></div>
+				<div><p class="wide text-[27px]">Yuva Thiruvallur</p><p v-if="s.run_by">Run by {{ s.run_by }}</p><p v-if="s.committee_contact" class="mt-2"><a class="nav" :href="`tel:${s.committee_contact}`">Call the committee: {{ s.committee_contact }}</a></p></div>
+				<div class="flex flex-wrap gap-2.5"><router-link v-if="s.show_live" to="/live" class="nav">Live scores</router-link><router-link v-if="s.show_table" to="/table" class="nav">Points table</router-link><router-link v-if="open" to="/register" class="nav !border-second !bg-second !text-coal">Register your unit</router-link></div>
 			</div>
 		</footer>
+		<div v-if="open && away" class="fixed inset-x-0 bottom-0 z-10 bg-[#171009] p-3 md:hidden"><router-link to="/register" class="button w-full bg-second text-coal">Register your unit</router-link></div>
 	</div>
 	<div v-else class="p-6">The season is not ready yet. <button class="link" @click="enter">Sign in</button></div>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { app, clock, day, get, isLive, login, rupees, RUNNING, scoreLine } from '@/api'
+import { app, clock, day, get, isLive, login, RUNNING, scoreLine } from '@/api'
 import { usePoll } from '@/poll'
 import AppButton from '@/components/AppButton.vue'
 import Lettering from '@/components/Lettering.vue'
 import MatchRow from '@/components/MatchRow.vue'
+import RegisterTicket from '@/components/RegisterTicket.vue'
 import TeamBadge from '@/components/TeamBadge.vue'
 
 const IMAGES = '/assets/yuva/images'
 const router = useRouter()
 const s = computed(() => app.season)
+const open = computed(() => s.value?.registration === 'open')
 const none = () => Promise.resolve([])
 const { data: matches, offline } = usePoll(() => (s.value?.show_live ? get('public.live') : none()))
 const { data: teams } = usePoll(() => (s.value?.show_teams ? get('public.teams') : none()), 60)
@@ -156,18 +150,20 @@ const begins = computed(() => {
 	return `${date ? `The first match is on ${day(date)}${time ? ` at ${clock(time)}` : ''}. ` : ''}The match list comes here after the draw.`
 })
 
-const TITLES = { open: 'Register your unit', soon: 'Registration opens soon', closed: 'Registration is closed' }
-const registerText = computed(() => {
-	const { registration, registration_opens: opens, registration_closes: closes, max_teams_per_unit: most } = s.value
-	if (registration === 'soon') return `It opens on ${day(opens)}.`
-	if (registration === 'closed') return 'Contact the committee if you have a question.'
-	return `Each unit can enter ${most === 1 ? 'one team' : `up to ${most} teams`}. No login is needed.${closes ? ` The last date is ${day(closes)}.` : ''}`
+/** On a phone, a register button stays at the bottom while no other one is on the screen. */
+const heroButton = ref(null)
+const ticket = ref(null)
+const away = ref(false)
+const seen = new Set()
+let watcher
+onMounted(() => {
+	watcher = new IntersectionObserver((entries) => {
+		for (const e of entries) seen[e.isIntersecting ? 'add' : 'delete'](e.target)
+		away.value = !seen.size
+	})
+	for (const part of [heroButton, ticket]) if (part.value) watcher.observe(part.value.$el)
 })
-const steps = computed(() => [
-	['Send the form', `Give your teams, the signed affidavit and the ${s.value.fee_per_team ? `fee of ${rupees(s.value.fee_per_team)} for each team` : 'fee'}, by UPI or in cash.`],
-	['The committee checks', 'We email you when your unit is approved, with a link and QR code for each team.'],
-	['Add your players', `Each team adds ${s.value.players_per_team} players with their jersey numbers and sizes, and marks its captain.`],
-])
+onBeforeUnmount(() => watcher.disconnect())
 </script>
 
 <style scoped>
@@ -195,11 +191,16 @@ section p {
 	display: inline-flex;
 	min-height: 44px;
 	align-items: center;
+	border: 2px solid rgb(255 255 255 / 0.55);
+	border-radius: 9px;
+	padding-inline: 16px;
+	background: rgb(23 16 9 / 0.45);
+	font-weight: 700;
 	white-space: nowrap;
 }
 .nav:hover {
-	text-decoration: underline;
-	text-underline-offset: 5px;
+	border-color: #fff;
+	background: rgb(23 16 9 / 0.8);
 }
 .button {
 	display: inline-flex;
@@ -210,6 +211,13 @@ section p {
 	padding-inline: 24px;
 	font-size: 19px;
 	font-weight: 700;
+}
+.big {
+	min-height: 68px;
+	border-radius: 12px;
+	padding-inline: 38px;
+	font-size: 25px;
+	font-weight: 800;
 }
 .button:hover {
 	filter: brightness(0.92);
