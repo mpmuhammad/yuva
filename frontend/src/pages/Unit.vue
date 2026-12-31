@@ -44,13 +44,12 @@
 					</section>
 					<section class="flex flex-col gap-3">
 						<h2>Unit committee affidavit</h2>
-						<ol class="list-decimal pl-5"><li>Print the affidavit format.</li><li>Unit president and secretary sign it, with the unit seal.</li><li>Scan it or take a clear photo, then add it here.</li></ol>
-						<a v-if="d.affidavit_format" :href="d.affidavit_format" class="link" download>Download affidavit format</a>
+						<AffidavitSteps :format="d.affidavit_format" />
 						<FileBox v-model="papers.affidavit" label="Signed affidavit" field="affidavit" hold />
 					</section>
 				</template>
 				<p v-if="problem" class="font-semibold text-bad" role="alert">{{ problem }}</p>
-				<p v-if="!d.status && missing.length" class="note">Not added yet: {{ missing.join(', ') }}. You can send now and add this later. The committee checks only when everything is here.</p>
+				<p v-if="!d.status && missing.length" class="note">Not added yet: {{ missing.join(', ') }}. You can send now and add this later, with a link that we email you. The committee checks only when everything is here.</p>
 				<AppButton type="submit" class="mt-auto w-full" :loading="busy">{{ d.status ? 'Save' : 'Send interest' }}</AppButton>
 				<button v-if="d.status" type="button" class="link min-h-[44px]" @click="change = false">Cancel</button>
 			</form>
@@ -72,23 +71,20 @@
 			</template>
 
 			<template v-else>
-				<section class="rounded-lg bg-soft p-4"><p v-if="d.person_missing" class="mb-2 font-semibold text-bad">Add the president or the secretary. Tap Change details.</p><ul><li v-if="!d.person_missing" class="py-1">{{ d.person.contact_role }}: <b>{{ d.person.contact_name }}</b></li><li v-for="t in d.interest" :key="t.club_name" class="py-1"><b>{{ t.club_name }}</b>{{ t.manager_name ? `, manager ${t.manager_name}` : '' }}</li></ul><button v-if="d.can_change && d.registration === 'open'" class="link min-h-[44px]" @click="startEdit">Change details</button></section>
+				<p class="text-[18px]" role="status">{{ lead }}</p>
 				<p v-if="d.registration === 'closed'" class="font-semibold text-bad">Registration is closed. Contact the committee{{ d.contact ? `: ${d.contact}` : '.' }}</p>
-				<section class="flex flex-col gap-3">
-					<div class="flex items-baseline justify-between"><h2>Registration fee</h2><b :class="d.fee_status === 'Correction' ? 'text-bad' : 'text-main'">{{ STATE[d.fee_status] }}</b></div>
-					<dl class="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 rounded-lg bg-soft px-4 py-3"><dt>{{ d.team_count }} × {{ rupees(d.fee_per_team) }}</dt><dd class="text-right text-[20px] font-bold">{{ rupees(d.fee_total) }}</dd><template v-if="d.upi_id && pay.payment_mode === 'UPI'"><dt>Pay by UPI to</dt><dd class="break-all text-right font-semibold">{{ d.upi_id }}</dd></template></dl>
-					<form v-if="d.fee_status !== 'Accepted'" class="flex flex-col gap-3" @submit.prevent="savePayment"><PaymentFields v-model="pay" required /><AppButton type="submit" look="line" :disabled="paySaved">{{ paySaved ? 'Saved' : 'Save payment' }}</AppButton></form>
-					<p v-else-if="d.payment_mode === 'Cash'">Cash given to <b>{{ d.cash_given_to }}</b>.</p>
-					<FileBox v-if="pay.payment_mode === 'UPI'" label="Payment screenshot" field="payment_proof" :url="d.payment_proof" method="unit.upload_paper" :params="key" :locked="d.fee_status === 'Accepted'" @done="set" />
-				</section>
-				<section class="flex flex-col gap-3">
-					<div class="flex items-baseline justify-between"><h2>Unit committee affidavit</h2><b :class="d.affidavit_status === 'Correction' ? 'text-bad' : 'text-main'">{{ STATE[d.affidavit_status] }}</b></div>
-					<ol class="list-decimal pl-5"><li>Print the affidavit format.</li><li>Unit president and secretary sign it, with the unit seal.</li><li>Scan it or take a clear photo, then upload.</li></ol>
-					<a v-if="d.affidavit_format" :href="d.affidavit_format" class="link" download>Download affidavit format</a>
-					<FileBox label="Signed affidavit" field="affidavit" :url="d.affidavit" method="unit.upload_paper" :params="key" :locked="d.affidavit_status === 'Accepted'" @done="set" />
-				</section>
-				<p v-if="d.status === 'Checking'" class="rounded-lg bg-soft p-4">Everything is sent. We will email you when it is checked. Then the unit gets its login, and each team its link and QR code.</p>
-				<p v-else-if="d.status === 'Interest'" class="note">The committee starts checking when the payment details and the affidavit are here.</p>
+				<ul class="rounded-lg border border-line px-4">
+					<CheckRow :title="d.team_count === 1 ? 'Team' : 'Teams'" name="details" :text="teamsText" :done="!d.person_missing" :action="canWrite && (d.person_missing ? 'Add' : 'Change')" @toggle="startEdit" />
+					<CheckRow :title="`Registration fee, ${rupees(d.fee_total)}`" name="payment" :text="feeText" :done="paid" :bad="d.fee_status === 'Correction'" :open="open === 'fee'" :action="canWrite && d.fee_status !== 'Accepted' && actionOf(d.fee_status, paid)" @toggle="toggle('fee')">
+						<p v-if="d.upi_id && pay.payment_mode === 'UPI'">Pay by UPI to <b class="break-all">{{ d.upi_id }}</b></p>
+						<form class="flex flex-col gap-3" @submit.prevent="savePayment"><PaymentFields v-model="pay" required /><AppButton type="submit" look="line" :disabled="paySaved">{{ paySaved ? 'Saved' : 'Save payment' }}</AppButton></form>
+						<FileBox v-if="pay.payment_mode === 'UPI'" label="Payment screenshot" field="payment_proof" :url="d.payment_proof" method="unit.upload_paper" :params="key" @done="done" />
+					</CheckRow>
+					<CheckRow title="Signed affidavit" name="affidavit" :text="affidavitText" :done="d.affidavit" :bad="d.affidavit_status === 'Correction'" :open="open === 'affidavit'" :action="canWrite && d.affidavit_status !== 'Accepted' && actionOf(d.affidavit_status, d.affidavit)" @toggle="toggle('affidavit')">
+						<AffidavitSteps :format="d.affidavit_format" />
+						<FileBox label="Signed affidavit" field="affidavit" :url="d.affidavit" method="unit.upload_paper" :params="key" @done="done" />
+					</CheckRow>
+				</ul>
 				<p v-if="token" class="note">We emailed the link of this page to {{ d.person.contact_email }}. Open it again to see the status. Do not share it.</p>
 			</template>
 		</template>
@@ -100,7 +96,9 @@ import { computed, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { toast } from 'frappe-ui'
 import { app, confirm, day, get, login, message, post, rupees, run, send, signOut } from '@/api'
+import AffidavitSteps from '@/components/AffidavitSteps.vue'
 import AppButton from '@/components/AppButton.vue'
+import CheckRow from '@/components/CheckRow.vue'
 import ClubLogo from '@/components/ClubLogo.vue'
 import Field from '@/components/Field.vue'
 import FileBox from '@/components/FileBox.vue'
@@ -111,8 +109,7 @@ import TeamLink from '@/components/TeamLink.vue'
 const props = defineProps({ fresh: Boolean, token: String })
 const router = useRouter()
 const EMPTY = { club_name: '', manager_name: '', manager_mobile: '', manager_email: '' }
-const HEAD = { Interest: 'Add what is missing', Checking: 'We are checking your papers', Correction: 'One thing to correct', Approved: 'Your unit is approved' }
-const STATE = { Pending: '', Accepted: 'Accepted', Correction: 'Correct this' }
+const HEAD = { Interest: 'We have your interest', Checking: 'We are checking your papers', Correction: 'One thing to correct', Approved: 'Your unit is approved' }
 const d = ref(null)
 const unit = ref('')
 const pay = ref({ payment_mode: 'UPI', upi_transaction_no: '', cash_given_to: '' })
@@ -120,6 +117,8 @@ const error = ref('')
 const problem = ref('')
 const busy = ref(false)
 const change = ref(false)
+/** The part of the checklist that is open: fee, affidavit or nothing. */
+const open = ref('')
 const clubs = ref([{ ...EMPTY }])
 const person = reactive({ contact_role: '', contact_name: '', contact_mobile: '', contact_email: '' })
 const manager = ref(null)
@@ -134,6 +133,27 @@ const paySaved = computed(() => {
 	const { payment_mode: mode, upi_transaction_no: utr, cash_given_to: cash } = pay.value
 	return mode === (d.value.payment_mode || 'UPI') && (mode === 'Cash' ? !!cash && cash === d.value.cash_given_to : !!utr && utr === d.value.upi_transaction_no)
 })
+const paid = computed(() => (d.value.payment_mode === 'Cash' ? !!d.value.cash_given_to : !!d.value.upi_transaction_no && d.value.payment_proof))
+const canWrite = computed(() => d.value.can_change && d.value.registration === 'open')
+const actionOf = (status, there) => (status === 'Correction' ? 'Correct' : there ? 'Change' : 'Add')
+const teamsText = computed(() => {
+	const { person_missing: none, person: who, interest } = d.value
+	return `${interest.map((t) => t.club_name).join(', ')}. ${none ? 'Add the president or the secretary' : `${who.contact_role} ${who.contact_name}`}.`
+})
+const feeText = computed(() => {
+	const { fee_status: status, payment_mode: mode, cash_given_to: cash, upi_transaction_no: utr } = d.value
+	if (status === 'Correction') return 'Correct this'
+	const how = mode === 'Cash' ? cash && `Cash given to ${cash}` : utr && `UPI number ${utr}`
+	if (!paid.value) return how ? `${how}. Add the screenshot` : d.value.payment_proof ? 'Add the transaction number' : 'Not added yet'
+	return status === 'Accepted' ? `Accepted. ${how}` : how
+})
+const affidavitText = computed(() => (d.value.affidavit_status === 'Correction' ? 'Correct this' : d.value.affidavit_status === 'Accepted' ? 'Accepted' : d.value.affidavit ? 'Added' : 'Not added yet'))
+const needed = computed(() => [!paid.value && 'payment details', !d.value.affidavit && 'signed affidavit'].filter(Boolean))
+const lead = computed(() => {
+	if (d.value.status === 'Checking') return 'Everything is sent. We will email you when it is checked. Then the unit gets its login, and each team its link and QR code.'
+	if (d.value.status === 'Correction') return 'Correct the part marked in red. The rest stays as it is.'
+	return `Add the ${needed.value.join(' and the ')}. Then the committee starts checking.`
+})
 const key = computed(() => (props.token ? { token: props.token } : {}))
 const units = computed(() => d.value.units.map((u) => ({ value: u.name, label: u.sent ? `${u.name} (already sent)` : u.name, disabled: u.sent })))
 const hasManager = (t) => !!(t.manager_name || t.manager_mobile || t.manager_email)
@@ -143,7 +163,7 @@ const title = computed(() => (!d.value ? 'My unit' : editing.value ? (d.value.st
 const bar = computed(() => {
 	if (!d.value) return ''
 	if (editing.value) return d.value.status ? 'Change your unit and teams' : 'Step 1 of 3: Teams, payment and affidavit'
-	return { Approved: 'Step 3 of 3: The teams add their members', Checking: 'Step 2 of 3: The committee is checking' }[d.value.status] || 'Step 1 of 3: Teams, payment and affidavit'
+	return { Approved: 'Step 3 of 3: The teams add their members', Checking: 'Step 2 of 3: The committee is checking' }[d.value.status] || (d.value.status === 'Interest' ? 'Step 1 of 3: Not complete yet' : 'Step 1 of 3: Send the correction')
 })
 const stateOf = (t) =>
 	({ Draft: `${t.ready} of ${d.value.players_per_team} members ready`, Correction: 'Correction needed', Submitted: 'Submitted, IDs are being checked', Confirmed: t.group ? `Confirmed, Group ${t.group}` : 'Confirmed' })[t.status]
@@ -190,7 +210,16 @@ async function saveInterest() {
 }
 async function savePayment() {
 	const out = await run('unit.save_payment', { ...pay.value, ...key.value }, 'Payment saved')
-	if (out) set(out)
+	if (out) done(out)
+}
+function toggle(part) {
+	open.value = open.value === part ? '' : part
+}
+/** Close the open part when nothing more is needed in it. */
+function done(out) {
+	set(out)
+	const ready = open.value === 'fee' ? paid.value && out.fee_status !== 'Correction' : out.affidavit_status !== 'Correction'
+	if (ready) open.value = ''
 }
 const edit = (t) => (manager.value = { team: t.name, manager_name: t.manager_name, manager_mobile: t.manager_mobile, manager_email: t.manager_email })
 async function saveManager() {
