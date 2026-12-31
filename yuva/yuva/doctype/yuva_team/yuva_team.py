@@ -6,7 +6,7 @@ from frappe import _
 from frappe.model.document import Document
 
 from yuva.league import checks, mail, public_cache
-from yuva.yuva.doctype.yuva_player.yuva_player import NEEDED, PAPERS, missing
+from yuva.yuva.doctype.yuva_player.yuva_player import NEEDED, missing
 
 
 class YuvaTeam(Document):
@@ -72,10 +72,10 @@ class YuvaTeam(Document):
 			frappe.throw(_("Another team already has the name {0}.").format(self.team_name))
 		need = frappe.db.get_value("Yuva Season", self.season, "players_per_team")
 		players = self.players()
-		# Position, size and captain are asked for when a team submits. A team submitted before
+		# Size and captain are asked for when a team submits. A team submitted before
 		# these were added can still be confirmed.
 		submitting = self.status == "Submitted" and self.has_value_changed("status")
-		ready = sum(1 for p in players if not missing(p, NEEDED if submitting else PAPERS))
+		ready = sum(1 for p in players if not missing(p, NEEDED if submitting else ("consent",)))
 		if ready != need or len(players) != need:
 			frappe.throw(_("The team needs {0} complete members. {1} are ready.").format(need, ready))
 		if submitting and not any(p.is_captain for p in players):
@@ -88,12 +88,12 @@ class YuvaTeam(Document):
 			return
 		if self.status == "Submitted":
 			mail.to_committee(
-				_("{0}: member IDs to check").format(self.team_name),
+				_("{0}: members to check").format(self.team_name),
 				[_("{0} of {1} is submitted.").format(self.team_name, self.unit)],
 				"/committee/teams",
 			)
 		elif self.status == "Confirmed":
-			text = [_("The committee checked the member IDs. {0} is in the draw.").format(self.team_name)]
+			text = [_("The committee checked the members. {0} is in the draw.").format(self.team_name)]
 			mail.to_manager(self, _("{0} is confirmed").format(self.team_name), text, _("Open the team page"))
 			mail.to_unit(self.unit, _("{0} is confirmed").format(self.team_name), text)
 		elif self.status == "Correction":

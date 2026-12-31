@@ -1,6 +1,6 @@
 """Team side: the page behind a team's link and QR code. There is no sign-in, the secret link opens one team only.
 
-A link can be passed on, so the page never sends back a date of birth, a full phone number, an ID number or a file.
+A link can be passed on, so the page never sends back a full phone number or a file.
 """
 
 import frappe
@@ -12,7 +12,7 @@ from yuva.api.unit import check_open
 from yuva.league import access, files
 from yuva.yuva.doctype.yuva_player.yuva_player import NEEDED, missing
 
-FIELDS = ("full_name", "date_of_birth", "mobile", "id_type", "id_number", "position", "jersey_size")
+FIELDS = ("full_name", "mobile", "position", "jersey_size")
 
 
 def find(token):
@@ -45,20 +45,18 @@ def out(team):
 	for p in frappe.get_all(
 		"Yuva Player",
 		filters={"team": team.name},
-		fields=["jersey_no", "full_name", "mobile", "id_type", "is_captain", *NEEDED],
+		fields=["jersey_no", "full_name", "mobile", "position", "photo", "is_captain", *NEEDED],
 		order_by="jersey_no",
 	):
 		members.append(
 			{
 				"no": p.jersey_no,
 				"full_name": p.full_name,
-				"mobile_end": p.mobile[-2:],
-				"id_type": p.id_type,
+				"mobile_end": (p.mobile or "")[-2:],
 				"position": p.position,
 				"jersey_size": p.jersey_size,
 				"is_captain": bool(p.is_captain),
 				"photo": bool(p.photo),
-				"id_proof": bool(p.id_proof),
 				"consent": bool(p.consent),
 				"missing": missing(p),
 			}
@@ -102,8 +100,6 @@ def save_member(token: str, no: int, values: dict):
 		else frappe.new_doc("Yuva Player", team=team.name, jersey_no=no)
 	)
 	new = {f: values.get(f) for f in FIELDS if values.get(f)}
-	if new.get("id_type", doc.id_type) != doc.id_type and not new.get("id_number"):
-		frappe.throw(_("Enter the number of the new ID."))
 	doc.update(new)
 	if values.get("jersey_no"):
 		doc.jersey_no = cint(values["jersey_no"])
@@ -124,7 +120,7 @@ def member(team, no):
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 @rate_limit(limit=300, seconds=3600)
 def upload_file(token: str, no: int, field: str):
-	if field not in ("photo", "id_proof"):
+	if field != "photo":
 		frappe.throw(_("Unknown file."))
 	team = find_open(token)
 	doc = member(team, no)

@@ -178,7 +178,7 @@ const canAdd = (t) => ['Draft', 'Correction'].includes(t.status) && d.value.regi
 /** The team's own page. Its key is the last part of the link. */
 const pathOf = (t) => `/team/${t.link.split('/').pop()}`
 const stateOf = (t) =>
-	({ Draft: `${t.ready} of ${d.value.players_per_team} members ready`, Correction: 'Correction needed', Submitted: 'Submitted, IDs are being checked', Confirmed: t.group ? `Confirmed, Group ${t.group}` : 'Confirmed' })[t.status]
+	({ Draft: `${t.ready} of ${d.value.players_per_team} members ready`, Correction: 'Correction needed', Submitted: 'Submitted, the committee is checking', Confirmed: t.group ? `Confirmed, Group ${t.group}` : 'Confirmed' })[t.status]
 const fill = (to, from) => Object.keys(to).forEach((k) => (to[k] = from?.[k] || ''))
 function set(value) {
 	d.value = value

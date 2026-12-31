@@ -24,13 +24,11 @@
 				<template v-if="edit?.name === m.name"><td><input v-model="edit.kickoff" type="datetime-local" class="field-input" aria-label="Kick-off" /></td><td><input v-model="edit.ground" list="grounds" class="field-input" aria-label="Ground" /></td><td><input v-model="edit.referee" class="field-input" aria-label="Referee" /></td><td><AppButton :loading="busy" @click="saveMatch">Save</AppButton></td></template>
 				<template v-else><td>{{ kickoff(m.kickoff) || 'Not set' }}</td><td>{{ m.ground || 'Not set' }}</td><td>{{ m.referee || 'Not set' }}</td><td class="text-right"><button class="link min-h-[44px]" @click="edit = { name: m.name, kickoff: (m.kickoff || '').slice(0, 16).replace(' ', 'T'), ground: m.ground || '', referee: m.referee || '' }">Edit</button></td></template></tr>
 		</tbody></table><datalist id="grounds"><option v-for="g in d.grounds" :key="g" :value="g" /></datalist></div>
-		<p v-if="over" class="mt-8 border-t border-line pt-5"><b>The season is finished.</b> The players' ID files are not needed any more. <button class="link min-h-[44px] !text-bad" @click="wipe">Delete all ID files</button></p>
 	</template>
 </template>
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
-import { toast } from 'frappe-ui'
 import { app, confirm, get, kickoff, message, penaltyLine, run, scoreLine } from '@/api'
 import AppButton from '@/components/AppButton.vue'
 import Field from '@/components/Field.vue'
@@ -42,7 +40,6 @@ const edit = ref(null)
 const lots = reactive({})
 const grouped = computed(() => d.value.format === 'Groups then Knockout')
 const started = computed(() => d.value.matches.some((m) => m.state !== 'Not started'))
-const over = computed(() => d.value.matches.length && d.value.matches.every((m) => m.state === 'Full time'))
 const columns = computed(() => {
 	const free = d.value.teams.filter((t) => !d.value.group_names.includes(t.group_name))
 	return [...(free.length ? [{ name: '', teams: free }] : []), ...d.value.group_names.map((name) => ({ name, teams: d.value.teams.filter((t) => t.group_name === name) }))]
@@ -82,10 +79,5 @@ async function reopen() {
 async function saveMatch() {
 	const v = edit.value
 	if (await change('save_match', { ...v, kickoff: v.kickoff ? v.kickoff.replace('T', ' ') + ':00' : null }, 'Match saved')) edit.value = null
-}
-async function wipe() {
-	if (!(await confirm({ title: 'Delete all ID files?', message: 'The ID proof files of every player in this season are deleted. This cannot be undone.', confirmLabel: 'Delete files', theme: 'red' }))) return
-	const out = await run('committee.delete_id_files')
-	if (out) toast.success(`${out.deleted} files deleted`)
 }
 </script>

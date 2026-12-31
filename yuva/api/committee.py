@@ -3,6 +3,7 @@ from frappe import _
 
 from yuva.api.public import match_list, team_names
 from yuva.league import access, checks, files, fixtures, mail
+from yuva.yuva.doctype.yuva_player.yuva_player import plain
 
 SETTINGS = (
 	"competition_name", "season_number", "main_color", "second_color", "match_date", "last_match_date", "kickoff_time", "ground", "run_by",
@@ -106,13 +107,23 @@ def teams():
 	players = frappe.get_all(
 		"Yuva Player",
 		filters={"season": season.name},
-		fields=["name", "team", "jersey_no", "full_name", "position", "jersey_size", "is_captain", "date_of_birth", "mobile", "id_type", "id_number", "photo", "id_proof"],
+		fields=["name", "team", "jersey_no", "full_name", "position", "jersey_size", "is_captain", "consent", "mobile", "photo"],
 		order_by="jersey_no",
 	)  # fmt: skip
+	names = {t.name: t.team_name for t in rows}
+	same = {}
+	for p in players:
+		same.setdefault(plain(p.full_name), []).append(p)
+	for p in players:
+		# One person may play for one team only. The original ID shows whether these are two people.
+		p.same_name = sorted(
+			{names[o.team] for o in same[plain(p.full_name)] if o.team not in (p.team, None)}
+		)
 	for t in rows:
 		t.players = [p for p in players if p.team == t.name]
 	return {
 		"teams": rows,
+		"old_ids": len(old_ids(season.name)),
 		"players_per_team": season.players_per_team,
 		"draw_confirmed": season.draw_confirmed,
 	}
@@ -424,18 +435,23 @@ def remove_scorer(name: str):
 	return people()
 
 
+OLD_ID_FIELDS = ("date_of_birth", "id_type", "id_number", "id_proof")
+
+
+def old_ids(season):
+	"""Members saved while the form still asked for the date of birth and an ID proof."""
+	filled = [[f, "is", "set"] for f in OLD_ID_FIELDS]
+	return frappe.get_all("Yuva Player", filters={"season": season}, or_filters=filled, pluck="name")
+
+
 @frappe.whitelist(methods=["POST"])
-def delete_id_files():
-	"""Delete every player's ID proof of the active season, once all matches are finished."""
+def delete_old_ids():
+	"""Delete the dates of birth, ID numbers and ID files that are not asked for any more."""
 	access.require_committee()
-	season = access.active_season()
-	total = frappe.db.count("Yuva Match", {"season": season.name})
-	if not total or frappe.db.exists("Yuva Match", {"season": season.name, "state": ["!=", "Full time"]}):
-		frappe.throw(_("Finish all matches first."))
-	filters = {"season": season.name, "id_proof": ["is", "set"]}
-	names = frappe.get_all("Yuva Player", filters, pluck="name")
+	names = old_ids(access.active_season().name)
 	for name in names:
 		doc = frappe.get_doc("Yuva Player", name)
-		files.remove(doc, "id_proof", doc.id_proof)
-		doc.db_set("id_proof", None)
-	return {"deleted": len(names)}
+		if doc.id_proof:
+			files.remove(doc, "id_proof", doc.id_proof)
+		doc.db_set(dict.fromkeys(OLD_ID_FIELDS))
+	return teams()

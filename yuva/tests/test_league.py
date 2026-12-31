@@ -158,7 +158,6 @@ class TestLeague(IntegrationTestCase):
 				team.save_member(token, j, self.player(is_captain=j == 1))
 				p = frappe.get_doc("Yuva Player", {"team": name, "jersey_no": j})
 				files.save(p, "photo", "p.jpg", jpg(self.n))
-				files.save(p, "id_proof", "i.pdf", pdf(self.n))
 				p.save(ignore_permissions=True)
 			self.assertEqual(team.submit(token)["status"], "Submitted")
 			names.append(name)
@@ -171,10 +170,7 @@ class TestLeague(IntegrationTestCase):
 		return (
 			dict(
 				full_name=f"Player {self.n}",
-				date_of_birth=str(add_days("2000-01-01", self.n)),
-				mobile="9847012345",
-				id_type="Voter ID",
-				id_number=f"ABC{self.n:07d}",
+				mobile=f"98470{self.n:05d}",
 				position="Defender",
 				jersey_size="M",
 				consent=1,
@@ -587,14 +583,12 @@ class TestLeague(IntegrationTestCase):
 		self.as_user("Guest")
 		self.n = 7
 		out = frappe.as_json(team.save_member(token, 1, self.player()))
-		for secret in ("9847012345", "ABC0000007", "2000-01-08", "/private/", "yuva-manager", token):
+		for secret in ("9847000007", "/private/", "yuva-manager", token):
 			self.assertNotIn(secret, out)
 		# An empty field keeps what is saved.
-		team.save_member(token, 1, {"full_name": "New Name", "id_type": "Voter ID", "consent": 1})
+		team.save_member(token, 1, {"full_name": "New Name", "consent": 1})
 		saved = frappe.get_doc("Yuva Player", {"full_name": "New Name"})
-		self.assertEqual((saved.mobile, saved.id_number), ("9847012345", "ABC0000007"))
-		with self.assertRaises(frappe.ValidationError):
-			team.save_member(token, 1, {"id_type": "Aadhaar", "consent": 1})
+		self.assertEqual((saved.mobile, saved.jersey_size), ("9847000007", "M"))
 
 	def test_position_size_and_captain(self):
 		email = self.approve(1)
@@ -607,15 +601,17 @@ class TestLeague(IntegrationTestCase):
 			team.save_member(token, 1, self.player(jersey_size="Huge"))
 		for j in range(1, 4):
 			self.n += 1
-			out = team.save_member(token, j, self.player(position=None if j == 3 else "Forward"))
-			p = frappe.get_doc("Yuva Player", {"team": name, "jersey_no": j})
-			files.save(p, "photo", "p.jpg", jpg(self.n))
-			files.save(p, "id_proof", "i.pdf", pdf(self.n))
-			p.save(ignore_permissions=True)
-		self.assertIn("position", out["members"][2]["missing"])
+			# Only the name, number, size and the tick about the original ID are needed.
+			only = {"full_name": f"Only {j}", "jersey_size": None if j == 3 else "M", "consent": 1}
+			out = team.save_member(token, j, only)
+		self.assertEqual([m["missing"] for m in out["members"]], [[], [], ["jersey_size"]])
+		self.assertEqual(out["members"][0]["mobile_end"], "")
 		with self.assertRaisesRegex(frappe.ValidationError, "2 are ready"):
 			team.submit(token)
-		team.save_member(token, 3, {"position": "Goalkeeper", "consent": 1})
+		team.save_member(token, 3, {"jersey_size": "L"})
+		with self.assertRaisesRegex(frappe.ValidationError, "2 are ready"):
+			team.submit(token)
+		team.save_member(token, 3, {"consent": 1})
 		with self.assertRaisesRegex(frappe.ValidationError, "captain"):
 			team.submit(token)
 		# A new captain replaces the old one, and saving without the tick box changes nothing.
@@ -626,7 +622,7 @@ class TestLeague(IntegrationTestCase):
 		self.assertTrue(out["members"][1]["is_captain"])
 		self.assertEqual(team.submit(token)["status"], "Submitted")
 		# A team submitted before these details existed can still be confirmed.
-		frappe.db.set_value("Yuva Player", {"team": name}, {"position": None, "is_captain": 0})
+		frappe.db.set_value("Yuva Player", {"team": name}, {"jersey_size": None, "is_captain": 0})
 		self.as_user(self.committee)
 		committee.review_team(name, "Confirmed")
 
@@ -664,7 +660,7 @@ class TestLeague(IntegrationTestCase):
 	def test_files_added_with_the_link_are_private(self):
 		self.fill(self.approve(1))
 		f = frappe.get_doc(
-			"File", {"attached_to_doctype": "Yuva Player", "attached_to_field": "id_proof", "owner": "Guest"}
+			"File", {"attached_to_doctype": "Yuva Player", "attached_to_field": "photo", "owner": "Guest"}
 		)
 		self.assertTrue(f.is_private)
 		self.assertFalse(f.has_permission("read", user="Guest"))
@@ -695,15 +691,15 @@ class TestLeague(IntegrationTestCase):
 	def test_file_checks(self):
 		for field, content in (
 			("photo", pdf(1)),
-			("id_proof", b"%PDF-1.4 broken"),
-			("id_proof", jpg(1) + b"0" * 3 * files.MB),
+			("affidavit", b"%PDF-1.4 broken"),
+			("payment_proof", jpg(1) + b"0" * 3 * files.MB),
 			("affidavit", b"MZ virus"),
-			("id_proof", b""),
+			("affidavit", b""),
 			("photo", b"\xff\xd8\xffbroken"),
 		):
 			with self.assertRaises(frappe.ValidationError):
 				files.check(field, content)
-		self.assertEqual(files.check("id_proof", pdf(1)), "pdf")
+		self.assertEqual(files.check("affidavit", pdf(1)), "pdf")
 
 	def test_photo_and_logo_of_any_size(self):
 		def picture(mode, side, kind):
@@ -771,7 +767,7 @@ class TestLeague(IntegrationTestCase):
 			team.save_member(token, 10, {"jersey_no": "7", "consent": 1})
 		self.as_user(email)
 		members = unit.mine()["teams"][0]["members"]
-		self.assertEqual([(m["no"], m["ready"]) for m in members], [(7, False), (10, False)])
+		self.assertEqual([(m["no"], m["ready"]) for m in members], [(7, True), (10, True)])
 		# A removed member frees the number.
 		self.as_user("Guest")
 		team.remove_member(token, 7)
@@ -785,28 +781,29 @@ class TestLeague(IntegrationTestCase):
 		team.save_member(a, 1, self.player())
 		for bad in (
 			self.player(),
-			self.player(id_number="XYZ1234567"),
-			self.player(full_name="Other", date_of_birth="1999-01-01"),
-			self.player(
-				full_name="Q", date_of_birth="1998-01-01", id_type="Aadhaar", id_number="123456789012"
-			),
-			self.player(full_name="", date_of_birth="1997-01-01", id_number="ABC7654321"),
+			self.player(full_name="player  1."),
+			self.player(full_name="Other", mobile="12345"),
+			self.player(full_name=""),
 		):
 			with self.assertRaises(frappe.ValidationError):
 				team.save_member(b, 1, bad)
-		four = dict(id_type="Aadhaar", id_number="1234")
-		team.save_member(a, 2, self.player(full_name="P2", date_of_birth="1990-02-02", **four))
-		team.save_member(b, 1, self.player(full_name="P3", date_of_birth="1991-02-02", **four))
+		# The same name in one team needs two mobile numbers, or an initial.
+		with self.assertRaisesRegex(frappe.ValidationError, "already in this team"):
+			team.save_member(a, 2, self.player(mobile=None))
+		team.save_member(a, 2, self.player(full_name="P2"))
+		# In another team it may be another person, so the committee sees it and decides.
+		team.save_member(b, 1, self.player(mobile=None))
+		self.as_user(self.committee)
+		first, second = committee.teams()["teams"]
+		self.assertEqual([p.same_name for p in first.players], [[second.team_name], []])
+		self.assertEqual(second.players[0].same_name, [first.team_name])
+		self.as_user("Guest")
 		with self.assertRaises(frappe.ValidationError):
 			team.submit(a)
 		# A team of three can use the number 4, but cannot have a fourth member.
-		team.save_member(
-			a, 4, self.player(full_name="P4", date_of_birth="1992-02-02", id_number="ABC9999999")
-		)
+		team.save_member(a, 4, self.player(full_name="P4"))
 		with self.assertRaisesRegex(frappe.ValidationError, "already has 3"):
-			team.save_member(
-				a, 5, self.player(full_name="P5", date_of_birth="1993-02-02", id_number="ABC8888888")
-			)
+			team.save_member(a, 5, self.player(full_name="P5"))
 
 	# competition
 
@@ -935,11 +932,8 @@ class TestLeague(IntegrationTestCase):
 		text = frappe.as_json([public.season(), public.live(), public.match(name), public.table()])
 		for secret in (
 			"9847",
-			"ABC0",
 			"example.com",
-			"date_of_birth",
 			"/private/",
-			"id_number",
 			"upi",
 			"photo",
 		):
@@ -956,22 +950,24 @@ class TestLeague(IntegrationTestCase):
 		with self.assertRaises(frappe.PermissionError):
 			public.table()
 
-	def test_delete_id_files_after_the_end(self):
-		self.full_season()
-		with self.assertRaises(frappe.ValidationError):
-			committee.delete_id_files()
-		frappe.db.set_value("Yuva Match", {"season": self.season.name}, "state", "Full time")
-		self.assertEqual(committee.delete_id_files()["deleted"], 21)
-		self.assertFalse(
-			frappe.db.count(
-				"File",
-				{
-					"attached_to_doctype": "Yuva Player",
-					"attached_to_field": "id_proof",
-					"attached_to_name": ["in", frappe.get_all("Yuva Player", pluck="name")],
-				},
-			)
-		)
+	def test_delete_old_ids(self):
+		"""Members saved with the first form have a date of birth and an ID proof, which are not needed now."""
+		name = self.fill(self.approve(1))[0]
+		p = frappe.get_doc("Yuva Player", {"team": name, "jersey_no": 1})
+		old = {"date_of_birth": "2000-01-01", "id_type": "Voter ID", "id_number": "ABC1234567"}
+		p.db_set(old | {"id_proof": "/private/files/id.pdf"})
+		f = dict(attached_to_doctype="Yuva Player", attached_to_name=p.name, attached_to_field="id_proof")
+		file = frappe.get_doc(doctype="File", file_name="id.pdf", is_private=1, content=pdf(1), **f).insert()
+		p.db_set("id_proof", file.file_url)
+		self.as_user(self.committee)
+		self.assertEqual(committee.teams()["old_ids"], 1)
+		self.assertNotIn("ABC1234567", frappe.as_json(committee.teams()))
+		out = committee.delete_old_ids()
+		self.assertEqual((out["old_ids"], len(out["teams"][0].players)), (0, 3))
+		self.assertFalse(frappe.db.exists("File", file.name))
+		p.reload()
+		self.assertFalse(any(p.get(k) for k in (*old, "id_proof")))
+		self.assertTrue(p.photo)
 
 	def test_new_season_keeps_settings(self):
 		self.as_user(self.committee)

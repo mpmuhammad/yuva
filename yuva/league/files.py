@@ -14,7 +14,6 @@ RULES = {
 	"photo": (("jpg", "png", "webp"), 50 * MB),
 	"club_logo": (("jpg", "png", "webp"), 50 * MB),
 	"logo": (("jpg", "png", "webp"), 50 * MB),
-	"id_proof": (("jpg", "png", "pdf"), 2 * MB),
 	"affidavit_format": (("pdf",), 5 * MB),
 }
 

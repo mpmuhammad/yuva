@@ -18,5 +18,5 @@
 <script setup>
 import { app, signOut } from '@/api'
 
-const LINKS = [['/committee', 'Fee and affidavit'], ['/committee/units', 'Units'], ['/committee/teams', 'Member IDs'], ['/committee/draw', 'Groups and matches'], ['/score', 'Scores'], ['/committee/people', 'People'], ['/committee/settings', 'Settings']]
+const LINKS = [['/committee', 'Fee and affidavit'], ['/committee/units', 'Units'], ['/committee/teams', 'Teams'], ['/committee/draw', 'Groups and matches'], ['/score', 'Scores'], ['/committee/people', 'People'], ['/committee/settings', 'Settings']]
 </script>

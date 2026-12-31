@@ -166,7 +166,7 @@ const registerText = computed(() => {
 const steps = computed(() => [
 	['Send the form', `Give your teams, the signed affidavit and the ${s.value.fee_per_team ? `fee of ${rupees(s.value.fee_per_team)} for each team` : 'fee'}, by UPI or in cash.`],
 	['The committee checks', 'We email you when your unit is approved, with a link and QR code for each team.'],
-	['Add your players', `Each team adds ${s.value.players_per_team} players with a photo and ID proof, and marks its captain.`],
+	['Add your players', `Each team adds ${s.value.players_per_team} players with their jersey numbers and sizes, and marks its captain.`],
 ])
 </script>
 
