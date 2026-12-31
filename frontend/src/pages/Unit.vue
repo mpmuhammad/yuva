@@ -9,7 +9,7 @@
 		<template v-if="d">
 			<section v-if="d.login" class="flex flex-1 flex-col gap-4">
 				<p class="text-[18px]">Sign in to see your team links, QR codes and news from the committee.</p>
-				<p class="rounded-lg bg-soft p-4">Sign in with <b class="break-all">{{ d.login }}</b>. The first time, choose "Forgot password?" on the login page to set your password.</p>
+				<p class="rounded-lg bg-soft p-4">Sign in with <b class="break-all">{{ d.login }}</b>. The password is in the approval email. If you do not have it, choose "Forgot password?" on the login page.</p>
 				<AppButton class="mt-auto w-full" @click="login('/unit')">Sign in</AppButton>
 			</section>
 			<p v-if="d.status === 'Correction'" class="rounded-lg border-2 border-bad p-4" role="alert"><b class="block text-bad">The committee asks you to correct this</b>{{ d.correction_note }}</p>

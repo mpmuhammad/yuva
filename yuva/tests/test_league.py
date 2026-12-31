@@ -1,9 +1,11 @@
 import io
+import re
 from unittest.mock import patch
 
 import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, today
+from frappe.utils.password import check_password
 from frappe.website.path_resolver import resolve_redirect
 from frappe.website.utils import get_role_home_page_via_hooks
 from PIL import Image
@@ -47,6 +49,10 @@ class TestLeague(IntegrationTestCase):
 			frappe.db.delete(dt)
 		frappe.clear_cache(doctype="Yuva Season")
 		frappe.cache.delete_keys("yuva")
+		# Units start without a password, as on a new site.
+		frappe.db.delete("__Auth", {"doctype": "User", "name": ["like", "yuva-unit%"]})
+		new = {"user_type": "Website User", "last_login": None, "last_active": None}
+		frappe.db.set_value("User", {"name": ["like", "yuva-unit%"]}, new)
 		self.season = frappe.get_doc(
 			doctype="Yuva Season",
 			season_number=2,
@@ -452,7 +458,8 @@ class TestLeague(IntegrationTestCase):
 					two,
 					"/login?redirect-to=/yuva-champions-league/unit",
 					email,
-					"Forgot password?",
+					"Username: ",
+					"Password: ",
 				):
 					self.assertIn(part, sent[who][0].replace("&quot;", '"'))
 			self.assertIn(one, sent["yuva-manager1a@example.com"][0])
@@ -982,6 +989,42 @@ class TestLeague(IntegrationTestCase):
 				frappe.flags.redirect_location, "/" + old.replace("league", "yuva-champions-league", 1)
 			)
 		resolve_redirect("yuva-champions-league/unit")
+
+	def test_password_by_email(self):
+		"""The approval email has a password that works. It is never changed for a person who uses it."""
+		email = "yuva-unit1@example.com"
+		sent = []
+
+		def password():
+			found = re.findall(r"Password: ([a-z0-9-]+)<", sent[-1]["message"])
+			return found[0] if found else None
+
+		with patch("frappe.sendmail", lambda **kw: sent.append(kw) if kw["recipients"] == [email] else None):
+			self.approve(1)
+			first = password()
+			self.assertRegex(first, r"^[a-z2-9]{4}-[a-z2-9]{4}-[a-z2-9]{4}$")
+			self.assertEqual(check_password(email, first), email)
+			self.assertTrue(sent[-1]["redact_message_after_send"])
+			self.assertNotIn(first, frappe.as_json(unit.form()))
+			# A later email about the teams does not repeat or change it.
+			frappe.get_doc("Yuva Unit Registration", {"contact_email": email}).send_approval()
+			self.assertEqual(len(sent), 3)
+			self.assertIsNone(password())
+			# The unit never signed in, so the committee can send a new one.
+			self.as_user(self.committee)
+			committee.invite_unit("T Unit 1")
+			second = password()
+			self.assertNotEqual(first, second)
+			self.assertEqual(check_password(email, second), email)
+			# After signing in, the password belongs to the unit.
+			frappe.db.set_value("User", email, "last_login", frappe.utils.now())
+			committee.invite_unit("T Unit 1")
+			self.assertIsNone(password())
+			self.assertIn("Forgot password?", sent[-1]["message"].replace("&quot;", '"'))
+			self.assertEqual(check_password(email, second), email)
+		# The password of a desk user is never touched.
+		frappe.db.set_value("User", email, {"user_type": "System User", "last_login": None})
+		self.assertIsNone(access.new_password(email, again=True))
 
 	def test_emails_open_the_login_page(self):
 		self.as_user(self.committee)

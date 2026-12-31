@@ -1,5 +1,8 @@
+import secrets
+
 import frappe
 from frappe import _
+from frappe.utils.password import update_password
 
 COMMITTEE = "Match Committee"
 SCORER = "Match Scorer"
@@ -93,6 +96,27 @@ def require_scorer(match):
 def give_role(user, role):
 	user.append("roles", {"role": role})
 	user.save(ignore_permissions=True)
+
+
+def new_password(user, again=False):
+	"""Give a website user a first password and return it. Only its hash is stored, so it can be emailed only now.
+
+	A password that is already there stays, and the answer is None. `again` replaces the password
+	of a person who never signed in, because the first email may be lost. A desk user is never changed.
+	"""
+	found = frappe.db.get_value("User", user, ["user_type", "last_login", "last_active"], as_dict=True)
+	if found.user_type != "Website User" or found.last_login or found.last_active:
+		return None
+	saved = frappe.db.sql(
+		"select name from `__Auth` where doctype = 'User' and name = %s and fieldname = 'password'", user
+	)
+	if saved and not again:
+		return None
+	# Three groups of four, without letters and numbers that look alike.
+	letters = "abcdefghjkmnpqrstuvwxyz23456789"
+	password = "-".join("".join(secrets.choice(letters) for _i in range(4)) for _g in range(3))
+	update_password(user, password)
+	return password
 
 
 def ensure_user(email, full_name, role):
