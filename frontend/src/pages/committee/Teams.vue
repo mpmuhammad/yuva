@@ -9,6 +9,7 @@
 			<div class="pb-6">
 				<p v-if="!t.manager_name" class="mb-2 text-muted">No team manager</p>
 				<p v-else class="mb-2">Manager {{ t.manager_name }}, <a class="link" :href="`tel:${t.manager_mobile}`">{{ t.manager_mobile }}</a>, <a class="link break-all" :href="`mailto:${t.manager_email}`">{{ t.manager_email }}</a></p>
+				<p class="mb-2"><router-link :to="`/team/${t.link_token}`" class="link">Open the team page</router-link></p>
 				<p v-if="sizes(t)" class="mb-2">Jersey sizes: <b>{{ sizes(t) }}</b></p>
 				<div class="relative overflow-x-auto"><table class="data min-w-[980px]"><thead><tr><th>No.</th><th>Member</th><th>Position</th><th>Size</th><th>Date of birth</th><th>Mobile</th><th>ID</th><th>Files</th></tr></thead><tbody><tr v-for="p in t.players" :key="p.name"><td class="font-extrabold text-main">{{ p.jersey_no }}</td><th scope="row" class="font-bold">{{ p.full_name }}<span v-if="p.is_captain" class="block text-[14px] text-main">Captain</span></th><td>{{ p.position || 'Not given' }}</td><td>{{ p.jersey_size || 'Not given' }}</td><td>{{ day(p.date_of_birth) }}</td><td>{{ p.mobile }}</td><td>{{ p.id_type }}<br />{{ p.id_type === 'Aadhaar' ? `ending ${p.id_number}` : p.id_number }}</td><td><a v-if="p.photo" :href="p.photo" target="_blank" rel="noopener" class="link">Photo</a> <a v-if="p.id_proof" :href="p.id_proof" target="_blank" rel="noopener" class="link ml-3">ID proof</a></td></tr></tbody></table></div>
 				<div v-if="['Submitted', 'Confirmed'].includes(t.status) && !data.draw_confirmed" class="mt-4 flex max-w-[640px] flex-col gap-3">

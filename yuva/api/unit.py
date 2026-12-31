@@ -1,6 +1,6 @@
 """Unit side: interest, papers, and the link of each team.
 
-Showing interest needs no login. The president and the secretary get a private link, which opens their own
+Showing interest needs no login. The contact person gets a private link, which opens the unit's
 registration until it is approved. Approval makes the login, and everything after it needs that login.
 """
 
@@ -12,12 +12,13 @@ from yuva.league import access, checks, files
 from yuva.yuva.doctype.yuva_player.yuva_player import missing
 
 TEAM_FIELDS = ("club_name", "manager_name", "manager_email", "manager_mobile")
-OFFICERS = ("president_name", "president_mobile", "president_email", "secretary_name", "secretary_mobile", "secretary_email")  # fmt: skip
+CONTACT = ("contact_role", "contact_name", "contact_mobile", "contact_email")
+PAYMENT = ("payment_mode", "upi_transaction_no", "cash_given_to")
 
 
 def check_open():
 	season = access.active_season()
-	state = season.registration_state()
+	state = access.registration_state(season)
 	if state == "soon":
 		frappe.throw(_("Registration has not opened yet."))
 	if state == "closed":
@@ -27,7 +28,7 @@ def check_open():
 
 def basics(season):
 	return {
-		"registration": season.registration_state(),
+		"registration": access.registration_state(season),
 		"opens": season.registration_opens,
 		"last_date": season.registration_closes,
 		"contact": season.committee_contact,
@@ -66,7 +67,7 @@ def mine(token: str | None = None):
 			{
 				f: doc.get(f)
 				for f in (
-					"status", "team_count", "team_code", "upi_transaction_no", "fee_status", "affidavit_status",
+					"status", "team_count", "team_code", *PAYMENT, "fee_status", "affidavit_status",
 					"correction_note",
 				)
 			}
@@ -75,8 +76,8 @@ def mine(token: str | None = None):
 		out.update({f: bool(doc.get(f)) for f in ("payment_proof", "affidavit")})
 		out["fee_total"] = (season.fee_per_team or 0) * doc.team_count
 		out["interest"] = [{f: row.get(f) for f in TEAM_FIELDS} for row in doc.teams]
-		out["officers"] = {f: doc.get(f) for f in OFFICERS}
-		out["officers_missing"] = not all(out["officers"].values())
+		out["person"] = {f: doc.get(f) for f in CONTACT}
+		out["person_missing"] = not all(out["person"].values())
 		out["can_change"] = doc.status != "Approved"
 		out["can_resize"] = can_resize(doc)
 		out["teams"] = [
@@ -109,10 +110,13 @@ def team_out(team):
 
 def can_resize(doc):
 	"""The number of teams can change until something is paid or sent, because the fee depends on it."""
-	return doc.status == "Interest" and not (doc.upi_transaction_no or doc.payment_proof or doc.affidavit)
+	if access.is_manager():
+		return doc.status != "Approved"
+	sent = doc.upi_transaction_no or doc.payment_proof or doc.cash_given_to or doc.affidavit
+	return doc.status == "Interest" and not sent
 
 
-def set_teams(doc, teams, officers=None):
+def set_teams(doc, teams, person=None):
 	check_open()
 	if doc.status == "Approved":
 		frappe.throw(_("Your teams are already approved."))
@@ -120,26 +124,33 @@ def set_teams(doc, teams, officers=None):
 		frappe.throw(
 			_("You already sent the payment, so the number of teams cannot change. Contact the committee.")
 		)
-	if officers is not None:
-		doc.update({f: officers.get(f) for f in OFFICERS})
-	if not all((doc.get(f) or "").strip() for f in OFFICERS):
-		frappe.throw(_("Enter the name, phone number and email of the president and the secretary."))
+	if person is not None:
+		doc.update({f: person.get(f) for f in CONTACT})
+	if not all((doc.get(f) or "").strip() for f in CONTACT):
+		frappe.throw(_("Enter the position, name, phone number and email of the president or the secretary."))
 	doc.set("teams", [{f: row.get(f) for f in TEAM_FIELDS} for row in teams])
 	doc.save(ignore_permissions=True)
 
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 @rate_limit(limit=100, seconds=3600)
-def show_interest(teams: list[dict], officers: dict | None = None, token: str | None = None):
-	"""Change the president, the secretary, the teams and their managers."""
-	set_teams(access.my_registration(token=token), teams, officers)
+def show_interest(teams: list[dict], person: dict | None = None, token: str | None = None):
+	"""Change the contact person, the teams and their managers."""
+	set_teams(access.my_registration(token=token), teams, person)
 	return mine(token)
 
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 @rate_limit(limit=30, seconds=3600)
-def send_interest(unit: str, teams: str, officers: str, upi_transaction_no: str | None = None):
-	"""The open form in one go: officers, teams, payment and affidavit. If one part is refused, nothing is saved.
+def send_interest(
+	unit: str,
+	teams: str,
+	person: str,
+	payment_mode: str = "UPI",
+	upi_transaction_no: str | None = None,
+	cash_given_to: str | None = None,
+):
+	"""The open form in one go: contact person, teams, payment and affidavit. If one part is refused, nothing is saved.
 
 	The papers may come later, but the committee checks only when all of them are here.
 	"""
@@ -152,20 +163,26 @@ def send_interest(unit: str, teams: str, officers: str, upi_transaction_no: str 
 				unit
 			)
 		)
-	rows, people = frappe.parse_json(teams), frappe.parse_json(officers)
+	rows, person = frappe.parse_json(teams), frappe.parse_json(person)
 	if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
 		frappe.throw(_("Enter the teams."))
-	if not isinstance(people, dict) or not all(isinstance(v, str | None) for v in people.values()):
-		frappe.throw(_("Enter the president and the secretary."))
+	if not isinstance(person, dict) or not all(isinstance(v, str | None) for v in person.values()):
+		frappe.throw(_("Enter the president or the secretary."))
 	doc = frappe.new_doc("Yuva Unit Registration", season=season.name, unit=unit)
-	set_teams(doc, rows, people)
-	doc.upi_transaction_no = (upi_transaction_no or "").strip() or None
+	set_teams(doc, rows, person)
+	set_payment(doc, payment_mode, upi_transaction_no, cash_given_to)
 	for field in ("payment_proof", "affidavit"):
 		if files.sent(field):
 			files.store(doc, field, name=field)
 	doc.save(ignore_permissions=True)
 	doc.send_receipt()
 	return {"token": doc.link_token}
+
+
+def set_payment(doc, mode, upi_transaction_no, cash_given_to):
+	doc.payment_mode = mode
+	doc.upi_transaction_no = (upi_transaction_no or "").strip() or None
+	doc.cash_given_to = checks.words(cash_given_to) or None
 
 
 def papers(token=None):
@@ -178,12 +195,20 @@ def papers(token=None):
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 @rate_limit(limit=100, seconds=3600)
-def save_payment(upi_transaction_no: str, token: str | None = None):
+def save_payment(
+	payment_mode: str,
+	upi_transaction_no: str | None = None,
+	cash_given_to: str | None = None,
+	token: str | None = None,
+):
 	doc = papers(token)
 	if doc.fee_status == "Accepted":
 		frappe.throw(_("The fee is already accepted."))
-	if doc.upi_transaction_no != upi_transaction_no.strip():
-		doc.upi_transaction_no = upi_transaction_no
+	before = [doc.get(f) for f in PAYMENT]
+	set_payment(doc, payment_mode, upi_transaction_no, cash_given_to)
+	if payment_mode == "Cash" and not doc.cash_given_to:
+		frappe.throw(_("Write the name of the person who received the cash."))
+	if before != [doc.get(f) for f in PAYMENT]:
 		doc.fee_status = "Pending"
 	doc.save(ignore_permissions=True)
 	return mine(token)

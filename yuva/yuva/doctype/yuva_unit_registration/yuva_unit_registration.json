@@ -15,17 +15,17 @@
   "team_code",
   "link_token",
   "c1",
-  "s_officers",
-  "president_name",
-  "president_mobile",
-  "president_email",
-  "c_officers",
-  "secretary_name",
-  "secretary_mobile",
-  "secretary_email",
+  "s_contact",
+  "contact_role",
+  "contact_name",
+  "c_contact",
+  "contact_mobile",
+  "contact_email",
   "s_clubs",
   "teams",
   "s1",
+  "payment_mode",
+  "cash_given_to",
   "upi_transaction_no",
   "payment_proof",
   "fee_status",
@@ -78,7 +78,7 @@
    "read_only": 1
   },
   {
-   "description": "The president and secretary open their registration with this until it is approved",
+   "description": "The contact person opens the registration with this until it is approved",
    "fieldname": "link_token",
    "fieldtype": "Data",
    "label": "Link key",
@@ -92,46 +92,36 @@
    "fieldtype": "Column Break"
   },
   {
-   "fieldname": "s_officers",
+   "fieldname": "s_contact",
    "fieldtype": "Section Break",
-   "label": "President and secretary"
+   "label": "Contact person"
   },
   {
-   "fieldname": "president_name",
+   "fieldname": "contact_role",
+   "fieldtype": "Select",
+   "label": "Position",
+   "options": "\nPresident\nSecretary"
+  },
+  {
+   "fieldname": "contact_name",
    "fieldtype": "Data",
-   "label": "President name",
+   "label": "Name",
    "length": 60
   },
   {
-   "fieldname": "president_mobile",
-   "fieldtype": "Data",
-   "label": "President mobile"
-  },
-  {
-   "fieldname": "president_email",
-   "fieldtype": "Data",
-   "label": "President email",
-   "options": "Email"
-  },
-  {
-   "fieldname": "c_officers",
+   "fieldname": "c_contact",
    "fieldtype": "Column Break"
   },
   {
-   "fieldname": "secretary_name",
+   "fieldname": "contact_mobile",
    "fieldtype": "Data",
-   "label": "Secretary name",
-   "length": 60
+   "label": "Mobile"
   },
   {
-   "fieldname": "secretary_mobile",
+   "description": "The unit signs in with this email after approval",
+   "fieldname": "contact_email",
    "fieldtype": "Data",
-   "label": "Secretary mobile"
-  },
-  {
-   "fieldname": "secretary_email",
-   "fieldtype": "Data",
-   "label": "Secretary email",
+   "label": "Email",
    "options": "Email"
   },
   {
@@ -152,15 +142,32 @@
    "label": "Fee and affidavit"
   },
   {
+   "default": "UPI",
+   "fieldname": "payment_mode",
+   "fieldtype": "Select",
+   "label": "Payment by",
+   "options": "UPI\nCash"
+  },
+  {
+   "depends_on": "eval:doc.payment_mode=='Cash'",
+   "description": "The person who received the cash",
+   "fieldname": "cash_given_to",
+   "fieldtype": "Data",
+   "label": "Cash given to",
+   "length": 60
+  },
+  {
    "fieldname": "upi_transaction_no",
    "fieldtype": "Data",
    "label": "UPI transaction number",
-   "no_copy": 1
+   "no_copy": 1,
+   "depends_on": "eval:doc.payment_mode!='Cash'"
   },
   {
    "fieldname": "payment_proof",
    "fieldtype": "Attach",
-   "label": "Payment screenshot"
+   "label": "Payment screenshot",
+   "depends_on": "eval:doc.payment_mode!='Cash'"
   },
   {
    "default": "Pending",
@@ -197,7 +204,7 @@
  "index_web_pages_for_search": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-30 23:55:00.000000",
+ "modified": "2026-12-31 00:10:00.000000",
  "modified_by": "Administrator",
  "module": "Yuva",
  "name": "Yuva Unit Registration",

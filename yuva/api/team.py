@@ -26,6 +26,8 @@ def find(token):
 
 def find_open(token):
 	team = find(token)
+	if access.is_manager():
+		return team
 	check_open()
 	if frappe.db.get_value("Yuva Unit Registration", team.registration, "status") != "Approved":
 		frappe.throw(_("The committee is checking the papers of your unit again. Try later."))
@@ -36,6 +38,8 @@ def find_open(token):
 
 def out(team):
 	season = access.active_season()
+	state = access.registration_state(season)
+	writing = team.status in ("Draft", "Correction")
 	members = []
 	for p in frappe.get_all(
 		"Yuva Player",
@@ -68,7 +72,9 @@ def out(team):
 		"group": team.group_name,
 		"size": season.players_per_team,
 		"members": members,
-		"registration": season.registration_state(),
+		"registration": state,
+		"can_submit": writing and state == "open",
+		"can_edit": access.is_manager() or (writing and state == "open"),
 		"last_date": season.registration_closes,
 		"contact": season.committee_contact,
 	}
@@ -143,6 +149,8 @@ def remove_member(token: str, no: int):
 @rate_limit(limit=100, seconds=3600)
 def submit(token: str):
 	team = find_open(token)
+	if team.status not in ("Draft", "Correction"):
+		frappe.throw(_("This team is already submitted."))
 	team.status = "Submitted"
 	team.correction_note = None
 	team.save(ignore_permissions=True)
